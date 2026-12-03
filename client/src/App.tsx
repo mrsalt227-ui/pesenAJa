@@ -1749,7 +1749,7 @@ function CashierView({ data, actorName }: { data: State; actorName?: string }) {
 }
 
 /* ================= ADMIN ================= */
-type AdminTab = "ringkasan" | "pesanan" | "menu" | "meja" | "karyawan" | "laporan" | "pengaturan" | "deploy";
+type AdminTab = "ringkasan" | "pesanan" | "menu" | "meja" | "karyawan" | "laporan" | "pengaturan";
 function AdminView({ data, adminPin }: { data: State; adminPin?: string }) {
   const [tab, setTab] = useState<AdminTab>("ringkasan");
   const tabs: { id: AdminTab; label: string }[] = [
@@ -1760,7 +1760,6 @@ function AdminView({ data, adminPin }: { data: State; adminPin?: string }) {
     { id: "karyawan", label: "👥 Karyawan" },
     { id: "laporan", label: "📈 Laporan" },
     { id: "pengaturan", label: "⚙️ Pengaturan" },
-    { id: "deploy", label: "🚀 Deploy" },
   ];
   return (
     <div className="grid gap-4 lg:grid-cols-[210px_1fr]">
@@ -1779,7 +1778,6 @@ function AdminView({ data, adminPin }: { data: State; adminPin?: string }) {
         {tab === "karyawan" && <AdminEmployees data={data} adminPin={adminPin} />}
         {tab === "laporan" && <AdminReports data={data} />}
         {tab === "pengaturan" && <AdminSettings data={data} />}
-        {tab === "deploy" && <AdminDeploy data={data} />}
       </div>
     </div>
   );
@@ -2429,264 +2427,6 @@ function AdminSettings({ data }: { data: State }) {
         <p className="mt-1">Adapter pembayaran QRIS saat ini berjalan dalam mode sandbox: transaksi dibuat &amp; diverifikasi di server PesenAja dan tercatat dengan referensi sandbox. Untuk go-live, hubungkan kredensial Midtrans/Xendit (server key + webhook signature) — status pembayaran tidak pernah diubah hanya dari sisi client.</p>
         <p className="mt-2 font-extrabold">Arsitektur Data</p>
         <p className="mt-1">Seluruh peran berbagi satu database yang sama melalui server PesenAja: harga &amp; total selalu dihitung ulang di server, transisi status pesanan divalidasi per peran, klaim pengantaran terkunci per waiter, dan sesi meja hanya bisa ditutup bila semua pesanan selesai &amp; lunas. Sinkronisasi antar-peran berjalan otomatis setiap beberapa detik.</p>
-      </div>
-    </div>
-  );
-}
-
-/* ---------- Admin: Deploy ---------- */
-const DEPLOY_FILES: { name: string; desc: string; type: string; content: string }[] = [
-  {
-    name: "DEPLOY.md",
-    desc: "Panduan deploy lengkap: Docker/VPS, lokal, Vercel, checklist go-live & rollback.",
-    type: "text/markdown",
-    content: `# Panduan Deploy PesenAja
-
-PesenAja terdiri dari 2 pintu masuk di SATU domain yang sama:
-- Aplikasi staf: /  → Pelayan, Dapur (KDS), Kasir (POS), Admin
-- Halaman pelanggan: QR meja berisi link lengkap https://<domain-kamu>/pesan/<token-QR-meja> → pelanggan scan QR pakai kamera HP, tanpa navigasi staf, meja terkunci oleh token
-
-## Opsi A — VPS dengan Docker (disarankan)
-Syarat: VPS Ubuntu 22.04+, Docker + Docker Compose, domain (disarankan untuk QR & HTTPS).
-
-  cp deploy/.env.example .env
-  docker compose -f deploy/docker-compose.yml up -d --build
-  docker compose -f deploy/docker-compose.yml logs -f
-
-Lalu pasang deploy/nginx.conf sebagai reverse proxy dan aktifkan HTTPS:
-  sudo certbot --nginx -d domain-kamu.id
-
-Buka domain → aplikasi staf. Admin > Meja & QR untuk cetak QR tiap meja.
-Tes: scan QR Meja 1 → pesan → masuk KDS → Kasir → bayar (sandbox) → struk.
-
-## Opsi B — Jalan lokal
-  bun install
-  bun run build
-
-## Opsi C — Vercel (frontend saja)
-deploy/vercel.json sudah disiapkan untuk rewrite SPA. Backend PesenAja memakai server actions + database per-aplikasi, jadi deploy Vercel penuh butuh backend terpisah (mis. Supabase proyek "pesenaja"). Jangan klaim live di Vercel sebelum backend terhubung & teruji.
-
-## Checklist sebelum go-live
-- [ ] Unduh Backup Data (JSON) dari Admin > Deploy — simpan menu, meja+token QR, pengaturan.
-- [ ] Buat ulang token QR bila pernah dibagikan untuk tes publik.
-- [ ] File .env asli TIDAK dibagikan/di-commit; hanya .env.example yang boleh dibagikan.
-- [ ] Payment masih SANDBOX sampai verifikasi live selesai: akun gateway atas nama orang tua/penanggung jawab usaha, KTP + rekening atas nama sama. Key live hanya di .env server.
-- [ ] Uji scan QR asli yang dicetak dari HP pelanggan.
-- [ ] Catat domain final — bila domain berubah, cetak ulang QR.
-
-## Rollback
-Simpan backup JSON + volume Docker pesenaja-data sebelum update. Kembali ke versi lama: docker compose down, pakai source versi lama, docker compose up -d --build.
-`,
-  },
-  {
-    name: "Dockerfile",
-    desc: "Image Docker PesenAja (Bun runtime) — build & run di VPS mana pun.",
-    type: "text/plain",
-    content: `# PesenAja — Dockerfile (Bun runtime)
-FROM oven/bun:1 AS deps
-WORKDIR /app
-COPY package.json bun.lock* ./
-RUN bun install --frozen-lockfile || bun install
-
-FROM oven/bun:1 AS build
-WORKDIR /app
-COPY --from=deps /app/node_modules ./node_modules
-COPY . .
-RUN bun run build
-
-FROM oven/bun:1 AS runner
-WORKDIR /app
-ENV NODE_ENV=production
-ENV PORT=3000
-COPY --from=build /app/package.json ./package.json
-COPY --from=build /app/node_modules ./node_modules
-COPY --from=build /app/server ./server
-COPY --from=build /app/client ./client
-COPY --from=build /app/drizzle ./drizzle
-VOLUME ["/app/data"]
-EXPOSE 3000
-CMD ["bun", "run", "server/dist/actions.js"]
-`,
-  },
-  {
-    name: "docker-compose.yml",
-    desc: "Jalankan PesenAja + volume data persisten dengan satu perintah.",
-    type: "text/yaml",
-    content: `# PesenAja — docker compose up -d --build
-services:
-  pesenaja:
-    build:
-      context: ..
-      dockerfile: deploy/Dockerfile
-    container_name: pesenaja
-    restart: unless-stopped
-    ports:
-      - "\${PORT:-3000}:3000"
-    environment:
-      - NODE_ENV=production
-      - PORT=3000
-      - TZ=Asia/Jakarta
-    volumes:
-      - pesenaja-data:/app/data
-volumes:
-  pesenaja-data:
-    name: pesenaja-data
-`,
-  },
-  {
-    name: ".env.example",
-    desc: "Template variabel lingkungan. Salin jadi .env — jangan bagikan .env asli / nomor KTP / OTP.",
-    type: "text/plain",
-    content: `# Salin jadi .env — JANGAN commit .env asli
-NODE_ENV=production
-PORT=3000
-TZ=Asia/Jakarta
-RESTAURANT_NAME=Restoran PesenAja
-TAX_PERCENT=11
-SERVICE_PERCENT=5
-# Payment: kosong = SANDBOX. Isi SETELAH verifikasi live (akun atas nama orang tua/penanggung jawab usaha).
-PAYMENT_MODE=sandbox
-# XENDIT_SECRET_KEY=
-# XENDIT_CALLBACK_TOKEN=
-# MIDTRANS_SERVER_KEY=
-# MIDTRANS_CLIENT_KEY=
-# Supabase (opsional): isi dari Dashboard > Settings > API proyek "pesenaja"
-# SUPABASE_URL=
-# SUPABASE_ANON_KEY=
-# SUPABASE_SERVICE_ROLE_KEY=
-`,
-  },
-  {
-    name: "vercel.json",
-    desc: "Konfigurasi Vercel untuk frontend SPA + rewrite halaman pelanggan bertoken.",
-    type: "application/json",
-    content: `{
-  "$schema": "https://openapi.vercel.sh/vercel.json",
-  "buildCommand": "bun run build",
-  "outputDirectory": "client/dist",
-  "rewrites": [
-    { "source": "/pesan/:token", "destination": "/index.html" },
-    { "source": "/(.*)", "destination": "/index.html" }
-  ]
-}
-`,
-  },
-  {
-    name: "nginx.conf",
-    desc: "Contoh reverse proxy Nginx untuk VPS + domain + HTTPS (Certbot).",
-    type: "text/plain",
-    content: `# /etc/nginx/sites-available/pesenaja
-server {
-    listen 80;
-    server_name contoh-domain-kamu.id www.contoh-domain-kamu.id;
-    location / {
-        proxy_pass http://127.0.0.1:3000;
-        proxy_http_version 1.1;
-        proxy_set_header Host $host;
-        proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
-        proxy_set_header Upgrade $http_upgrade;
-        proxy_set_header Connection "upgrade";
-    }
-}
-# HTTPS: sudo certbot --nginx -d contoh-domain-kamu.id
-`,
-  },
-];
-
-function AdminDeploy({ data }: { data: State }) {
-  const backupJson = () =>
-    JSON.stringify(
-      {
-        exportedAt: new Date().toISOString(),
-        app: "PesenAja",
-        note: "Backup data saat ini untuk deploy/migrasi. Token QR di bawah bersifat rahasia — jangan bagikan file ini ke publik.",
-        settings: data.settings,
-        categories: data.categories,
-        products: data.products,
-        tables: data.tables.map((t) => ({ label: t.label, capacity: t.capacity, qrToken: t.qrToken, customerPath: `/pesan/${t.qrToken}`, customerUrl: customerUrl(t.qrToken) })),
-        employees: data.employees,
-      },
-      null,
-      2,
-    );
-  const allInOne = () =>
-    [
-      "# PesenAja — Paket Deploy (semua file dalam satu dokumen)",
-      "",
-      "Unduh file individual di bawah untuk hasil paling rapi. Dokumen ini berisi salinan persis tiap file.",
-      ...DEPLOY_FILES.flatMap((f) => ["", `---`, `## File: ${f.name}`, "", "```", f.content, "```"]),
-      "",
-      "---",
-      "## File: pesenaja-backup.json",
-      "",
-      "```json",
-      backupJson(),
-      "```",
-    ].join("\n");
-  return (
-    <div>
-      <h3 className="text-lg font-extrabold">File untuk Deploy</h3>
-      <p className="mt-1 max-w-2xl text-sm text-[var(--dim)]">
-        Semua file yang dibutuhkan untuk memasang PesenAja di server sendiri sudah disiapkan di bawah — tinggal unduh.
-        Cara pakai tercepat ada di <strong>DEPLOY.md</strong>: salin source PesenAja ke VPS, salin <span className="font-mono">.env.example</span> jadi{" "}
-        <span className="font-mono">.env</span>, lalu jalankan Docker Compose. Untuk paket source code standalone ini, panduan utama ada di{" "}
-        <span className="font-mono">README.md</span> pada folder akar paket.
-      </p>
-
-      <div className="mt-3 flex flex-wrap gap-2">
-        <button className={btnGreen} onClick={() => { downloadText("pesenaja-deploy-kit.md", allInOne(), "text/markdown"); toast("Paket deploy (semua file) diunduh."); }}>
-          ⬇️ Unduh Semua File (1 dokumen)
-        </button>
-        <button className={btnDark} onClick={() => { downloadText("pesenaja-backup.json", backupJson(), "application/json"); toast("Backup data saat ini diunduh."); }}>
-          ⬇️ Unduh Backup Data Saat Ini (JSON)
-        </button>
-      </div>
-      <p className="mt-1.5 text-[11px] text-[var(--dim)]">
-        Backup JSON berisi menu, kategori, meja beserta token QR, karyawan, dan pengaturan yang <em>sedang aktif sekarang</em> — simpan sebelum deploy/migrasi. Token QR bersifat rahasia: jangan unggah backup ini ke tempat publik.
-      </p>
-
-      <div className="mt-4 grid gap-3 sm:grid-cols-2">
-        {DEPLOY_FILES.map((f) => (
-          <article key={f.name} className="flex flex-col rounded-3xl border border-[var(--border)] bg-white p-4">
-            <p className="font-mono text-sm font-extrabold">{f.name}</p>
-            <p className="mt-1 flex-1 text-sm text-[var(--dim)]">{f.desc}</p>
-            <p className="mt-1 text-[11px] text-[var(--dim)]">{f.content.length.toLocaleString("id-ID")} karakter</p>
-            <button className={`${btnGreen} mt-2 self-start`} onClick={() => { downloadText(f.name, f.content, f.type); toast(`${f.name} diunduh.`); }}>
-              ⬇️ Unduh {f.name}
-            </button>
-          </article>
-        ))}
-        <article className="flex flex-col rounded-3xl border border-[var(--border)] bg-white p-4">
-          <p className="font-mono text-sm font-extrabold">pesenaja-backup.json</p>
-          <p className="mt-1 flex-1 text-sm text-[var(--dim)]">Data live saat ini (menu, meja + token QR, pengaturan, karyawan) untuk dipulihkan setelah deploy di server baru.</p>
-          <p className="mt-1 text-[11px] text-[var(--dim)]">Dibuat dari data server saat tombol ditekan — selalu versi terbaru.</p>
-          <button className={`${btnGreen} mt-2 self-start`} onClick={() => { downloadText("pesenaja-backup.json", backupJson(), "application/json"); toast("Backup data saat ini diunduh."); }}>
-            ⬇️ Unduh pesenaja-backup.json
-          </button>
-        </article>
-      </div>
-
-      <section className="mt-4 rounded-3xl border border-[var(--border)] bg-white p-4" aria-label="Langkah deploy singkat">
-        <h4 className="font-extrabold">Langkah Deploy Singkat (VPS + Docker)</h4>
-        <ol className="mt-2 list-decimal space-y-1.5 pl-5 text-sm">
-          <li>Unduh semua file di atas + backup JSON, dan siapkan source PesenAja di VPS.</li>
-          <li>Di VPS: <span className="font-mono">cp deploy/.env.example .env</span> — sesuaikan <span className="font-mono">PORT</span> bila perlu.</li>
-          <li>Jalankan: <span className="font-mono">docker compose -f deploy/docker-compose.yml up -d --build</span></li>
-          <li>Pasang domain + HTTPS dengan <span className="font-mono">nginx.conf</span> + Certbot (detail di DEPLOY.md).</li>
-          <li>Tes scan QR asli dari HP pelanggan, lalu cetak QR dari <strong>Admin → Meja &amp; QR</strong>.</li>
-        </ol>
-      </section>
-
-      <div className="mt-4 rounded-3xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
-        <p className="font-extrabold">Sebelum go-live — baca ini dulu</p>
-        <ul className="mt-1 list-disc space-y-1 pl-5">
-          <li>Payment masih <strong>mode sandbox</strong> (QRIS simulasi, bukan uang asli) sampai verifikasi live selesai. Akun live dipegang orang tua/penanggung jawab usaha dengan KTP + rekening atas nama yang sama; key live hanya diisi di <span className="font-mono">.env</span> server.</li>
-          <li>Jangan pernah mengirim nomor KTP, OTP, PIN, atau password lewat chat — pengisian verifikasi hanya di situs resmi gateway.</li>
-          <li>File <span className="font-mono">.env</span> asli dan backup JSON (berisi token QR) jangan dibagikan ke publik.</li>
-          <li>Halaman pelanggan tetap terpisah: QR berisi <strong>link web lengkap</strong> <span className="font-mono">https://&lt;domain&gt;/pesan/&lt;token&gt;</span> di domain yang sama; bila domain berubah, cetak ulang semua QR meja (link di dalam QR ikut berubah).</li>
-        </ul>
       </div>
     </div>
   );

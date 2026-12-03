@@ -12,6 +12,16 @@ Panduan deploy ke **Vercel** ada di file terpisah: **`PANDUAN-VERCEL.md`**
 (full-stack satu domain, dengan catatan jujur soal data sementara di
 Vercel).
 
+> **Perubahan v1.2.2 — tab Deploy di Admin dihapus:**
+> Atas permintaan pemilik, tab **🚀 Deploy** di panel Admin sudah dihapus
+> (menu, halaman unduh file deploy, dan unduh backup JSON dari Admin tidak
+> ada lagi). Tab Admin sekarang: Ringkasan, Pesanan, Menu, Meja & QR,
+> Karyawan, Laporan, Pengaturan. File deploy di paket ini (Dockerfile,
+> docker-compose.yml, nginx.conf, vercel.json, PANDUAN-VERCEL.md) tetap
+> ada dan tetap dipakai seperti biasa — yang dihapus hanya tampilannya
+> di Admin. Backup data sekarang cukup dengan menyalin file
+> `data/db.json` dari server.
+>
 > **Perubahan v1.2.1 — QR langsung membuka web (URL path bersih, tanpa '#'):**
 > Di v1.2.0 isi QR adalah `https://<domain>/#/pesan/<token>`; ternyata link
 > ber-'#' itu dibaca sebagian aplikasi pemindai QR (mis. pemindai bawaan
@@ -267,8 +277,8 @@ mencoba online/demo/uji QR; operasional harian tetap disarankan
 VPS/Docker (Opsi A) atau Supabase.
 
 ### Checklist sebelum go-live
-- [ ] Backup data: **Admin → tab Deploy → Unduh Backup Data (JSON)** —
-      simpan menu, meja + token QR, dan pengaturan yang sedang aktif.
+- [ ] Backup data: salin file `data/db.json` dari server —
+      isinya menu, meja + token QR, dan pengaturan yang sedang aktif.
 - [ ] Buat ulang token QR bila pernah dibagikan untuk tes publik.
 - [ ] `.env` asli **tidak** di-commit / tidak dibagikan; hanya `.env.example`.
 - [ ] Payment masih **sandbox** sampai verifikasi live selesai (lihat bawah).
