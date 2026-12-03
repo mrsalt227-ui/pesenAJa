@@ -6,7 +6,7 @@
 // - POST /api/<action>  → menjalankan action di server/actions.mjs (body JSON)
 // - GET  /api/health    → cek server hidup
 // - Selain itu          → menyajikan build frontend dari client/dist
-//   (SPA fallback ke index.html supaya /#/pesan/<token> & refresh aman;
+//   (SPA fallback ke index.html supaya /pesan/<token> & refresh aman;
 //   di Vercel bagian statis ini dilayani platform, handler hanya menangani /api)
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { extname, join, normalize } from "node:path";

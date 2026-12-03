@@ -53,10 +53,13 @@ type CustomerState = ApiResponse<typeof api, "getCustomerState">;
 
 /* ---------- Pemisahan halaman pelanggan (QR) ----------
    Halaman pelanggan TIDAK digabung ke aplikasi staf. Pelanggan masuk lewat
-   tautan di domain yang sama dengan token QR meja: #/pesan/<token>
-   (juga menerima ?t=<token>). Tanpa token, yang tampil hanya aplikasi staf. */
+   tautan di domain yang sama dengan token QR meja: /pesan/<token>
+   (format lama #/pesan/<token> dan ?t=<token> tetap diterima). Tanpa
+   token, yang tampil hanya aplikasi staf. */
 function readCustomerToken(): string | null {
   if (typeof window === "undefined") return null;
+  const fromPath = window.location.pathname.match(/\/pesan\/([A-Za-z0-9-]+)/);
+  if (fromPath?.[1]) return fromPath[1];
   const fromHash = window.location.hash.match(/pesan[/=]([A-Za-z0-9-]+)/);
   if (fromHash?.[1]) return fromHash[1];
   const params = new URLSearchParams(window.location.search);
@@ -65,17 +68,27 @@ function readCustomerToken(): string | null {
 function customerHash(token: string) {
   return `/pesan/${token}`;
 }
-/* Link web LENGKAP untuk pelanggan — inilah isi QR meja sejak v1.2.0.
-   Contoh: https://pesen-aja.vercel.app/#/pesan/PA-MEJA-1-XXXXXX
+/* Link web LENGKAP untuk pelanggan — inilah isi QR meja.
+   Contoh: https://pesen-aja.vercel.app/pesan/PA-MEJA-1-XXXXXX
+   Sejak v1.2.1 memakai URL PATH bersih TANPA tanda '#': link ber-'#'
+   (https://domain/#/pesan/...) dibaca sebagian aplikasi pemindai QR
+   (mis. pemindai bawaan Xiaomi/MIUI) sebagai TEKS biasa — hanya muncul
+   tombol "Salin teks", tidak bisa langsung diketuk untuk membuka web.
+   URL path bersih dikenali semua pemindai/kamera sebagai tautan web.
+   Server mendukung path ini: rewrite /pesan/:token di vercel.json dan
+   SPA fallback di server/handler.mjs; token dibaca dari pathname oleh
+   readCustomerToken() (format hash lama tetap diterima).
    Domain diambil dari alamat yang sedang dibuka admin/staf, jadi QR
    WAJIB dibuat/dicetak ulang dari domain final: buka Admin dari domain
    final (mis. *.vercel.app), baru unduh/cetak QR-nya. QR yang dibuat
    saat membuka localhost akan berisi alamat localhost. */
 function customerUrl(token: string) {
-  const hash = `#/pesan/${token}`;
-  if (typeof window === "undefined" || !window.location.origin) return hash;
-  const path = window.location.pathname.replace(/index\.html$/, "");
-  return `${window.location.origin}${path}${hash}`;
+  if (typeof window === "undefined" || !window.location.origin) return `/pesan/${token}`;
+  let base = window.location.pathname.replace(/index\.html$/, "");
+  const idx = base.indexOf("/pesan/");
+  if (idx >= 0) base = base.slice(0, idx + 1);
+  if (!base.endsWith("/")) base += "/";
+  return `${window.location.origin}${base}pesan/${token}`;
 }
 async function copyText(text: string) {
   try {
@@ -229,7 +242,7 @@ function Modal({
 
 /* QR MEJA ASLI (sejak v1.2.0) — QR beneran yang bisa dipindai kamera HP.
    Isinya BUKAN nomor/token saja, melainkan link web lengkap dari
-   customerUrl(): https://<domain>/#/pesan/<token>. Pelanggan memindai
+   customerUrl(): https://<domain>/pesan/<token>. Pelanggan memindai
    dengan kamera biasa → muncul tautan → ketuk → halaman pemesanan meja
    itu langsung terbuka di browser.
    (Versi ≤1.1.1 memakai pola hiasan dari hash token yang TIDAK bisa
@@ -593,7 +606,13 @@ function CustomerGate({ token }: { token: string }) {
   );
   const backToStaff = () => {
     window.sessionStorage.removeItem("pa-staff-preview");
-    window.location.hash = "";
+    if (window.location.pathname.includes("/pesan/")) {
+      // Dibuka lewat URL path bersih (/pesan/<token>): kembali ke root.
+      window.location.href =
+        window.location.origin + window.location.pathname.split("/pesan/")[0] + "/";
+    } else {
+      window.location.hash = "";
+    }
   };
   return (
     <div>
@@ -2105,7 +2124,7 @@ function AdminTables({ data }: { data: State }) {
       <p className="mt-1 max-w-2xl text-sm text-[var(--dim)]">
         Halaman pelanggan <strong>terpisah</strong> dari aplikasi staf: setiap QR membuka halaman
         pemesanan khusus pelanggan di domain yang sama, dibedakan oleh token meja pada tautannya.
-        Isi QR adalah <strong>link web lengkap</strong> (<span className="font-mono">https://&lt;domain-kamu&gt;/#/pesan/&lt;token&gt;</span>) —
+        Isi QR adalah <strong>link web lengkap</strong> (<span className="font-mono">https://&lt;domain-kamu&gt;/pesan/&lt;token&gt;</span>) —
         pelanggan cukup memindai pakai kamera HP, lalu ketuk tautan yang muncul. Pelanggan tidak masuk ke
         tampilan Pelayan / Dapur / Kasir / Admin. Karena domain ikut tertanam di dalam QR, buat &amp; cetak
         QR dari domain final kamu (jangan dari localhost).
@@ -2425,7 +2444,7 @@ const DEPLOY_FILES: { name: string; desc: string; type: string; content: string 
 
 PesenAja terdiri dari 2 pintu masuk di SATU domain yang sama:
 - Aplikasi staf: /  → Pelayan, Dapur (KDS), Kasir (POS), Admin
-- Halaman pelanggan: QR meja berisi link lengkap https://<domain-kamu>/#/pesan/<token-QR-meja> → pelanggan scan QR pakai kamera HP, tanpa navigasi staf, meja terkunci oleh token
+- Halaman pelanggan: QR meja berisi link lengkap https://<domain-kamu>/pesan/<token-QR-meja> → pelanggan scan QR pakai kamera HP, tanpa navigasi staf, meja terkunci oleh token
 
 ## Opsi A — VPS dengan Docker (disarankan)
 Syarat: VPS Ubuntu 22.04+, Docker + Docker Compose, domain (disarankan untuk QR & HTTPS).
@@ -2586,7 +2605,7 @@ function AdminDeploy({ data }: { data: State }) {
         settings: data.settings,
         categories: data.categories,
         products: data.products,
-        tables: data.tables.map((t) => ({ label: t.label, capacity: t.capacity, qrToken: t.qrToken, customerPath: `#/pesan/${t.qrToken}`, customerUrl: customerUrl(t.qrToken) })),
+        tables: data.tables.map((t) => ({ label: t.label, capacity: t.capacity, qrToken: t.qrToken, customerPath: `/pesan/${t.qrToken}`, customerUrl: customerUrl(t.qrToken) })),
         employees: data.employees,
       },
       null,
@@ -2666,7 +2685,7 @@ function AdminDeploy({ data }: { data: State }) {
           <li>Payment masih <strong>mode sandbox</strong> (QRIS simulasi, bukan uang asli) sampai verifikasi live selesai. Akun live dipegang orang tua/penanggung jawab usaha dengan KTP + rekening atas nama yang sama; key live hanya diisi di <span className="font-mono">.env</span> server.</li>
           <li>Jangan pernah mengirim nomor KTP, OTP, PIN, atau password lewat chat — pengisian verifikasi hanya di situs resmi gateway.</li>
           <li>File <span className="font-mono">.env</span> asli dan backup JSON (berisi token QR) jangan dibagikan ke publik.</li>
-          <li>Halaman pelanggan tetap terpisah: QR berisi <strong>link web lengkap</strong> <span className="font-mono">https://&lt;domain&gt;/#/pesan/&lt;token&gt;</span> di domain yang sama; bila domain berubah, cetak ulang semua QR meja (link di dalam QR ikut berubah).</li>
+          <li>Halaman pelanggan tetap terpisah: QR berisi <strong>link web lengkap</strong> <span className="font-mono">https://&lt;domain&gt;/pesan/&lt;token&gt;</span> di domain yang sama; bila domain berubah, cetak ulang semua QR meja (link di dalam QR ikut berubah).</li>
         </ul>
       </div>
     </div>

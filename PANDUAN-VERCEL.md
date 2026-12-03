@@ -27,7 +27,7 @@ frontend **dan** backend-nya, dalam **satu domain** yang sama.
 |---|---|
 | Halaman aplikasi (React) | File statis dari `client/dist` (hasil `npm run build`) |
 | API `/api/*` | Serverless Function `api/index.js` (kode server yang sama dengan versi VPS) |
-| Halaman pelanggan QR | Tetap terpisah: `/#/pesan/<token-QR-meja>` di domain yang sama, tanpa PIN |
+| Halaman pelanggan QR | Tetap terpisah: `/pesan/<token-QR-meja>` di domain yang sama, tanpa PIN |
 | Aplikasi staf | `/` — dibuka dengan layar login PIN (PIN admin: **123456**) |
 
 `vercel.json` di paket ini sudah mengatur semuanya: build command,
@@ -116,7 +116,7 @@ itu untuk memeriksa aplikasi.
    Sari Wulandari) sudah punya PIN acak dari server. Bagikan PIN itu ke
    orangnya masing-masing, atau klik **🎲 Ganti PIN** untuk membuat ulang.
 4. Buka **Admin → Meja & QR**: di kartu **Meja 12** tertulis link web
-   lengkapnya (`https://<domain-kamu>/#/pesan/<token>`) — klik
+   lengkapnya (`https://<domain-kamu>/pesan/<token>`) — klik
    **🔗 Salin Link** untuk menyalinnya. Sejak **v1.2.0** link lengkap
    itulah isi QR mejanya.
 5. **Uji QR pakai kamera HP beneran:** pindai QR Meja 12 → HP harus
@@ -158,6 +158,7 @@ sehari-hari — itu tugas deployment VPS/Docker.
 | Data & pesanan hilang sendiri | Itu batas filesystem sementara Vercel (`/tmp`) — bukan bug. Untuk data persisten pindah ke VPS/Docker atau Supabase (lihat `README.md`). |
 | QR meja mengarah ke domain lama | Token QR tidak berubah, tapi QR yang **dicetak** berisi domain. Setelah ganti domain, cetak ulang QR dari **Admin → Meja & QR**. |
 | QR dipindai cuma muncul nomor/token, bukan link web | Itu QR dari paket **≤ v1.1.1** (pola hiasan, bukan QR asli berisi link). Sudah diperbaiki di **v1.2.0**: ganti isi repo dengan paket v1.2.0, redeploy, buka Admin **dari domain final**, lalu unduh/cetak ulang semua QR meja dan uji pindai pakai kamera HP — hasil pindai harus berupa tautan `https://…`. |
+| QR dipindai muncul link tapi hanya ada tombol "Salin teks", tidak bisa langsung dibuka | Itu QR **v1.2.0** (`https://…/#/pesan/…`): link ber-'#' dibaca sebagian pemindai (mis. bawaan Xiaomi/MIUI) sebagai teks biasa. Sudah diperbaiki di **v1.2.1** (URL path bersih `https://…/pesan/<token>`): update repo ke v1.2.1, redeploy, lalu unduh/cetak ulang semua QR meja dari Admin di domain final. |
 | Mau domain sendiri (mis. `pesan.restokeluarga.id`) | Dashboard Vercel → **Settings → Domains** → tambahkan domain, lalu ikuti instruksi DNS dari Vercel sampai statusnya *Valid*. |
 
 ---

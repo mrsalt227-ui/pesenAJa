@@ -12,11 +12,22 @@ Panduan deploy ke **Vercel** ada di file terpisah: **`PANDUAN-VERCEL.md`**
 (full-stack satu domain, dengan catatan jujur soal data sementara di
 Vercel).
 
+> **Perubahan v1.2.1 — QR langsung membuka web (URL path bersih, tanpa '#'):**
+> Di v1.2.0 isi QR adalah `https://<domain>/#/pesan/<token>`; ternyata link
+> ber-'#' itu dibaca sebagian aplikasi pemindai QR (mis. pemindai bawaan
+> Xiaomi/MIUI) sebagai **teks biasa** — hanya ada tombol "Salin teks", tidak
+> bisa langsung diketuk. Sejak **v1.2.1** isi QR adalah URL path bersih
+> **`https://<domain-kamu>/pesan/<token>`** yang dikenali semua pemindai &
+> kamera sebagai tautan web dan langsung membuka halaman pesan meja itu.
+> Token kini dibaca dari path URL; QR cetakan lama format `#/pesan/…`
+> tetap bisa dipakai (tetap diterima), tapi **cetak ulang tetap dianjurkan**
+> supaya pelanggan bisa langsung membuka web dari pemindai apa pun.
+>
 > **Perubahan v1.2.0 — QR meja berisi LINK WEB lengkap (bukan nomor/token saja):**
 > Di versi ≤1.1.1, gambar QR meja hanyalah pola hiasan yang dibuat dari hash
 > token — dipindai kamera HP tidak menghasilkan link web yang bisa dibuka.
 > Di v1.2.0 QR meja adalah **QR asli** (paket `qrcode.react`) yang isinya
-> link lengkap **`https://<domain-kamu>/#/pesan/<token>`**: pelanggan
+> link lengkap **`https://<domain-kamu>/pesan/<token>`**: pelanggan
 > memindai pakai kamera HP → muncul tautan → ketuk → halaman pemesanan
 > mejanya langsung terbuka. Di **Admin → Meja & QR**, link lengkap itu kini
 > tertulis di bawah QR, ada tombol **🔗 Salin Link**, dan tombol
@@ -96,7 +107,7 @@ ingin mulai dari kosong lagi.
 ### Mencoba alur pelanggan (QR meja)
 1. Buka aplikasi staf di `/` → masuk **Admin → Meja & QR**. Di tiap kartu
    meja ada QR asli + link web lengkapnya (bentuknya
-   `https://<domain-kamu>/#/pesan/<token>`). Klik **🔗 Salin Link** untuk
+   `https://<domain-kamu>/pesan/<token>`). Klik **🔗 Salin Link** untuk
    menyalin link itu, atau pindai QR-nya langsung pakai kamera HP.
 2. Buka tautan itu di tab/HP lain → kamu masuk **halaman pelanggan khusus
    meja tersebut** (lihat bagian Arsitektur di bawah).
@@ -173,7 +184,7 @@ Sesuai keputusan desain PesenAja, ada **dua pintu masuk di satu domain**:
 | Pintu | URL | Untuk siapa |
 |---|---|---|
 | Aplikasi staf | `/` | Waiter, Dapur (KDS), Kasir (POS), Admin/Owner |
-| Halaman pelanggan | `https://<domain>/#/pesan/<token-QR-meja>` — inilah link lengkap isi QR meja (juga menerima `?t=` / `?token=` / `?qr=`) | Pelanggan yang scan QR di meja |
+| Halaman pelanggan | `https://<domain>/pesan/<token-QR-meja>` — inilah link lengkap isi QR meja (format lama `#/pesan/…` serta `?t=` / `?token=` / `?qr=`) | Pelanggan yang scan QR di meja |
 
 - **Tanpa token → hanya aplikasi staf** yang tampil. **Dengan token → hanya
   halaman pelanggan** untuk meja pemilik token itu, tanpa navigasi staf.
