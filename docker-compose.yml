@@ -1,0 +1,18 @@
+# PesenAja — docker compose up -d --build
+services:
+  pesenaja:
+    build: .
+    container_name: pesenaja
+    restart: unless-stopped
+    ports:
+      - "${PORT:-8787}:8787"
+    environment:
+      - NODE_ENV=production
+      - PORT=8787
+      - TZ=Asia/Jakarta
+      - PAYMENT_MODE=${PAYMENT_MODE:-sandbox}
+    volumes:
+      - pesenaja-data:/app/data
+volumes:
+  pesenaja-data:
+    name: pesenaja-data

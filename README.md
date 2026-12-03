@@ -1,0 +1,286 @@
+# PesenAja — Source Code Standalone (Full-Stack)
+
+Paket source code lengkap PesenAja yang bisa kamu pegang, buka, edit, dan
+deploy sendiri — **tanpa bergantung pada Muse**. Isinya meniru persis
+aplikasi PesenAja yang berjalan di Muse: halaman pelanggan via QR meja,
+Waiter, Dapur (KDS), Kasir (POS), dan Admin/Owner, dengan aturan bisnis yang
+sama (harga dihitung ulang di server, pajak 11% + service charge 5%,
+transisi status pesanan tervalidasi, pembayaran sandbox). Aplikasi staf
+kini dibuka dengan **login PIN**: PIN admin **123456**, dan admin bisa
+membuatkan **PIN acak** untuk tiap staf dari menu Admin → Karyawan.
+Panduan deploy ke **Vercel** ada di file terpisah: **`PANDUAN-VERCEL.md`**
+(full-stack satu domain, dengan catatan jujur soal data sementara di
+Vercel).
+
+> **Perbaikan v1.1.1 — layar putih (`'ownKeys' on proxy … 'prototype'`):**
+> Versi sebelumnya memakai Proxy bertarget *function* sebagai pengganti
+> `actionFields`; saat React me-render `<input {...FIELDS.…}>`, browser
+> melempar `TypeError: 'ownKeys' on proxy: trap result did not include
+> 'prototype'` dan halaman menjadi putih total. Di v1.1.1 target Proxy
+> diganti object kosong biasa (aman di-spread) dan ditambahkan penangkap
+> error render, jadi error apa pun tidak lagi tampil sebagai layar putih.
+> **Kalau situs Vercel-mu masih putih: ganti isi repo/folder deploy dengan
+> paket v1.1.1 ini lalu deploy ulang** (push ke GitHub yang terhubung ke
+> Vercel, atau `vercel --prod`) — perbaikan ada di kode frontend, jadi
+> deploy lama tidak akan sembuh sendiri.
+
+> **Status payment: masih SANDBOX.** QRIS di paket ini adalah simulasi
+> (referensi diawali `QRIS-SBX-`), bukan gateway live dan tidak memindahkan
+> uang beneran. Payment live menunggu verifikasi Xendit/Midtrans selesai —
+> akun atas nama orang tua/penanggung jawab usaha (KTP + rekening atas nama
+> yang sama). Lihat bagian **Status Payment** di bawah.
+
+---
+
+## 1. Cara menjalankan lokal
+
+Syarat: **Node.js 18+** (disarankan 20/22) dan npm.
+
+```bash
+# 1. Ekstrak ZIP ini, masuk ke folder pesenaja/
+cd pesenaja
+
+# 2. Install dependency (satu kali)
+npm install
+
+# 3a. Mode pengembangan (hot reload) — frontend + server sekaligus
+npm run dev
+#     Frontend (Vite) : http://localhost:5173
+#     Server (API)    : http://localhost:8787  (otomatis diteruskan dari Vite)
+
+# 3b. ATAU mode produksi lokal
+npm run build     # build frontend ke client/dist/
+npm start         # server melayani API + frontend dari http://localhost:8787
+```
+
+Saat pertama dibuka, aplikasi akan mengisi katalog awal secara otomatis
+(tombol/aksi *seed*): restoran, kategori, menu, Meja 1–12 beserta token QR,
+dan karyawan contoh. Data tersimpan di `data/db.json` — hapus file itu bila
+ingin mulai dari kosong lagi.
+
+### Login staf (PIN)
+
+- Membuka `/` menampilkan layar **“Masuk Staf”**: masukkan PIN 6 digit.
+  **PIN admin: `123456`** — masuk sebagai Admin/Owner, bebas berpindah
+  tampilan (Waiter, KDS, Kasir, Admin).
+- Staf lain masuk dengan PIN miliknya dan **terkunci di tampilan sesuai
+  role-nya** (waiter → Pelayan, dapur → KDS, kasir → POS). Nama yang login
+  otomatis tercatat sebagai aktor pada pesanan.
+- Admin mengelola PIN di **Admin → Karyawan**: melihat PIN tiap karyawan,
+  membuat **PIN acak baru** (PIN lama langsung tidak berlaku), dan karyawan
+  baru otomatis dibuatkan PIN acak. Sampaikan PIN langsung ke orangnya —
+  jangan lewat grup chat ramai.
+- Sesi login tersimpan di perangkat (tombol **Keluar** untuk mengakhiri)
+  dan gugur otomatis bila karyawan dinonaktifkan admin.
+- PIN dicek **di server** dan tidak pernah dikirim lewat `getState`
+  (hanya status *sudah punya PIN / belum*). Halaman pelanggan dari QR
+  **tidak berubah** — tetap tanpa PIN.
+- Catatan: `123456` gampang ditebak — perlakukan sebagai PIN awal admin,
+  dan jaga kerahasiaannya seperti password.
+
+### Mencoba alur pelanggan (QR meja)
+1. Buka aplikasi staf di `/` → masuk **Admin → Meja & QR**, salin tautan
+   pelanggan salah satu meja (bentuknya `/#/pesan/<token>`).
+2. Buka tautan itu di tab/HP lain → kamu masuk **halaman pelanggan khusus
+   meja tersebut** (lihat bagian Arsitektur di bawah).
+3. Pesan **Nasi Goreng Spesial (Rp 35.000)** → totalnya harus
+   **Rp 40.600** = 35.000 + pajak 11% (Rp 3.850) + service 5% (Rp 1.750).
+   Ini contoh uji yang sama dengan uji end-to-end versi Muse.
+4. Lanjutkan di KDS (Terima → Mulai Masak → Tandai Siap), Waiter (klaim →
+   sajikan), lalu Kasir (bayar QRIS sandbox / Tunai) sampai struk tampil.
+
+---
+
+## 2. Struktur folder
+
+```
+pesenaja/
+├── README.md                  ← file ini
+├── package.json               ← script: dev / build / start
+├── .env.example               ← template konfigurasi (salin jadi .env)
+├── Dockerfile                 ← image produksi (Node 22)
+├── docker-compose.yml         ← jalankan 1 perintah + volume data persisten
+├── vercel.json                ← konfigurasi Vercel: build + rewrite /api & SPA
+├── PANDUAN-VERCEL.md          ← panduan deploy ke Vercel langkah demi langkah
+├── api/
+│   └── index.js               ← pintu Serverless Function Vercel (→ server/handler.mjs)
+├── nginx.conf                 ← contoh reverse proxy VPS + HTTPS (Certbot)
+├── client/                    ← FRONTEND (React + Vite + TypeScript)
+│   ├── index.html
+│   ├── vite.config.ts         ← dev proxy /api → server :8787
+│   └── src/
+│       ├── App.tsx            ← semua layar: Pelanggan, Waiter, KDS, Kasir, Admin
+│       ├── api.ts             ← klien REST: POST /api/<action>
+│       ├── main.tsx           ← entry React + React Query
+│       ├── theme.css          ← tema (hijau tua #0B3D2E, Plus Jakarta Sans)
+│       └── assets/            ← foto menu (11 foto makanan/minuman)
+├── server/                    ← BACKEND (Node.js, tanpa framework)
+│   ├── index.mjs              ← server Node biasa (lokal/VPS/Docker): dengarkan PORT
+│   ├── handler.mjs            ← handler HTTP bersama: /api/* + sajikan client/dist
+│   ├── actions.mjs            ← logika bisnis: 24 action (lihat daftar di bawah)
+│   └── db.mjs                 ← penyimpanan file JSON (data/db.json)
+├── supabase/                  ← BACKEND ALTERNATIF PostgreSQL (proyek Supabase-mu)
+│   ├── README.md
+│   └── migrations/001–007.sql ← skema + grants + realtime + seed + policy add-on
+└── data/                      ← data runtime (db.json dibuat otomatis, gitignored)
+```
+
+### Daftar action server (`POST /api/<action>`)
+`getState`, `getCustomerState`, `seedCatalog`, `openSession`, `createOrder`,
+`transitionOrder`, `payOrder`, `refundOrder`, `notifyWaiter`, `requestBill`,
+`closeSession`, `upsertProduct`, `setProductActive`, `upsertCategory`,
+`deleteCategory`, `upsertTable`, `deleteTable`, `regenerateQr`,
+`upsertEmployee`, `setEmployeeActive`, `staffLogin`, `generateStaffPin`,
+`listStaffPins`, `updateSettings`.
+Cek server hidup: `GET /api/health`.
+
+Aturan penting yang dijaga server (bukan cuma tampilan):
+- Harga, variasi, add-on, diskon, pajak & service **dihitung ulang di server**
+  dari katalog — harga kiriman client diabaikan.
+- Diskon persen hanya berlaku untuk pesanan dari staf (bukan pelanggan QR).
+- Transisi status hanya mengikuti alur:
+  `pending → confirmed → preparing → ready → delivering → served → completed`,
+  pembatalan (`cancelled`) wajib pakai alasan, dan `completed` hanya bila lunas.
+- Pesanan `ready` yang diklaim waiter terkunci atas nama pengklaim itu.
+- Sesi meja tidak bisa ditutup bila masih ada pesanan aktif / belum lunas.
+- Login staf divalidasi server lewat `staffLogin` (PIN 6 digit milik
+  karyawan aktif). `generateStaffPin` & `listStaffPins` hanya jalan dengan
+  PIN admin yang valid — daftar PIN tidak pernah bocor lewat `getState`.
+
+---
+
+## 3. Arsitektur: pelanggan QR TERPISAH dari aplikasi staf
+
+Sesuai keputusan desain PesenAja, ada **dua pintu masuk di satu domain**:
+
+| Pintu | URL | Untuk siapa |
+|---|---|---|
+| Aplikasi staf | `/` | Waiter, Dapur (KDS), Kasir (POS), Admin/Owner |
+| Halaman pelanggan | `/#/pesan/<token-QR-meja>` (juga menerima `?t=` / `?token=` / `?qr=`) | Pelanggan yang scan QR di meja |
+
+- **Tanpa token → hanya aplikasi staf** yang tampil. **Dengan token → hanya
+  halaman pelanggan** untuk meja pemilik token itu, tanpa navigasi staf.
+- Token divalidasi di server lewat action `getCustomerState`: server hanya
+  mengembalikan info restoran, menu, meja terkait, dan pesanan pada **sesi
+  aktif meja itu saja** — tidak ada data staf / pesanan meja lain.
+- Token tidak valid → halaman **“Kode QR Tidak Valid”**.
+- Meja di halaman pelanggan **terkunci oleh token**: tidak ada pemilih meja
+  manual dan tidak ada mode takeaway di halaman QR (takeaway dilayani Kasir).
+- Ponsel kedua di meja yang sama otomatis melanjutkan sesi aktif yang sama.
+- Token tiap meja bisa dibuat ulang dari **Admin → Meja & QR** (QR lama
+  langsung tidak berlaku). QR yang dicetak mengarah ke domain final kamu —
+  kalau domain berubah, cetak ulang QR-nya.
+
+---
+
+## 4. Data awal (seed)
+
+- **Restoran:** Restoran PesenAja — pajak **11%**, service charge **5%**.
+- **Kategori (4):** Makanan, Minuman, Dessert, Snack.
+- **Meja:** Meja 1–12, masing-masing dengan token QR unik.
+- **Karyawan contoh:** Budi Santoso (waiter), Kasir Utama (cashier),
+  Sari Wulandari (kitchen), Admin (admin). Semua langsung punya PIN login:
+  Admin **`123456`**, staf lain PIN acak dari server (lihat di
+  Admin → Karyawan setelah masuk sebagai admin).
+- **Menu aplikasi (11 produk):** Nasi Goreng Spesial Rp 35.000 ·
+  Ayam Bakar Madu Rp 42.000 · Mie Ayam Rp 30.000 · Soto Ayam Rp 32.000 ·
+  Ayam Geprek Rp 28.000 · Rendang Sapi Rp 48.000 · Capcay Rp 30.000 ·
+  Nasi Putih Telur Dadar Rp 18.000 · Es Teh Manis Rp 8.000 ·
+  Es Jeruk Rp 10.000 · Pisang Goreng Rp 15.000.
+  Sebagian produk punya variasi (mis. Nasi Goreng: Reguler / Jumbo +Rp 8.000)
+  dan add-on — untuk Nasi Goreng Spesial: **Telur Mata Sapi Rp 3.000** dan
+  **Kerupuk Tambahan Rp 1.000**.
+- **Menu di seed SQL Supabase (`004_seed.sql`): 9 produk** sesuai PNG
+  referensi awal. Bila kamu menjalankan jalur Supabase, samakan dulu harga
+  Rendang Sapi di sana (di SQL tertulis Rp 45.000, di aplikasi Rp 48.000)
+  dan tambahkan 2 produk lain bila ingin isinya identik dengan aplikasi.
+
+Semua angka transaksi (pesanan, pembayaran, laporan Admin) mulai dari
+**kosong** dan terisi dari pemakaian nyata — bukan data dummy.
+
+---
+
+## 5. Deploy
+
+### Opsi A — VPS dengan Docker (disarankan untuk produksi)
+Syarat: VPS (Ubuntu 22.04+), Docker + Docker Compose, domain (disarankan
+untuk QR & HTTPS).
+
+```bash
+cp .env.example .env        # edit bila perlu (PORT, PAYMENT_MODE)
+docker compose up -d --build
+docker compose logs -f
+```
+
+Lalu pasang `nginx.conf` sebagai reverse proxy (ganti `server_name` dengan
+domain kamu) dan aktifkan HTTPS: `sudo certbot --nginx -d domain-kamu.id`.
+Data persisten tersimpan di volume Docker `pesenaja-data`.
+
+### Opsi B — VPS / komputer kasir tanpa Docker
+```bash
+npm install
+npm run build
+npm start                   # http://localhost:8787 (atau PORT dari .env)
+```
+Jalankan di balik Nginx (lihat `nginx.conf`) atau process manager (pm2/systemd)
+supaya tetap hidup setelah terminal ditutup / server restart.
+
+### Opsi C — Vercel (full-stack satu domain, dengan catatan data)
+Ikuti **`PANDUAN-VERCEL.md`** — langkah demi langkah lewat dashboard
+(GitHub) atau Vercel CLI. Frontend dilayani statis dari `client/dist` dan
+backend berjalan sebagai Serverless Function (`api/index.js` →
+`server/handler.mjs`), jadi API + aplikasi staf + halaman QR pelanggan
+jalan dalam **satu domain Vercel**. **Catatan jujur:** filesystem
+serverless bersifat sementara — `db.json` disimpan di `/tmp` dan bisa
+hilang saat instance restart/redeploy, jadi jalur Vercel cocok untuk
+mencoba online/demo/uji QR; operasional harian tetap disarankan
+VPS/Docker (Opsi A) atau Supabase.
+
+### Checklist sebelum go-live
+- [ ] Backup data: **Admin → tab Deploy → Unduh Backup Data (JSON)** —
+      simpan menu, meja + token QR, dan pengaturan yang sedang aktif.
+- [ ] Buat ulang token QR bila pernah dibagikan untuk tes publik.
+- [ ] `.env` asli **tidak** di-commit / tidak dibagikan; hanya `.env.example`.
+- [ ] Payment masih **sandbox** sampai verifikasi live selesai (lihat bawah).
+- [ ] Uji scan QR asli yang dicetak, dari HP pelanggan, di domain final.
+- [ ] Catat domain final — domain berubah = QR harus dicetak ulang.
+
+### Rollback
+Simpan backup JSON + volume `pesenaja-data` sebelum update. Kembali ke versi
+sebelumnya: `docker compose down`, pakai source versi lama,
+`docker compose up -d --build`, restore volume bila perlu.
+
+---
+
+## 6. Status payment — SANDBOX
+
+- Metode yang jalan sekarang: **Tunai** dan **QRIS sandbox (simulasi)**.
+  Pembayaran dicatat server lengkap dengan referensi (`CASH-…` / `QRIS-SBX-…`),
+  tapi **tidak ada uang beneran yang berpindah**.
+- Gateway live (Xendit/Midtrans) **belum diputuskan & belum terverifikasi**.
+  Verifikasi live mensyaratkan akun atas nama **orang tua / penanggung jawab
+  usaha**: KTP pemegang akun + rekening bank atas nama yang sama (uang
+  penjualan cair ke rekening itu). Checklist dokumennya sudah disiapkan
+  terpisah (PDF checklist untuk orang tua).
+- Setelah verifikasi disetujui: isi key live di `.env` **server saja**
+  (`PAYMENT_MODE=live` + secret key gateway), lalu buat adapter webhook di
+  server yang menandai pesanan `paid` **hanya** dari webhook terverifikasi
+  signature — jangan pernah menandai lunas dari client.
+- **Keamanan:** jangan kirim nomor KTP, OTP, PIN, atau password lewat chat;
+  pengisian dokumen selalu langsung di situs resmi gateway.
+
+---
+
+## 7. Perbedaan jujur dari versi Muse
+
+| Hal | Versi Muse | Paket standalone ini |
+|---|---|---|
+| Runtime | Server actions + DB bawaan platform Muse | Server Node mandiri (`server/`) + API REST `/api/<action>` |
+| Database runtime | Database per-aplikasi Muse | File lokal `data/db.json` (1 server); skema PostgreSQL setara di `supabase/migrations/` |
+| Sinkronisasi layar | Polling berkala (React Query) | Sama — polling berkala (React Query) |
+| Payment | QRIS/Tunai sandbox | Sama — QRIS/Tunai sandbox |
+| Kode layar (App.tsx) | Asli (sudah termasuk login PIN staf) | Sama — termasuk login PIN staf (admin 123456, PIN staf acak dari admin); hanya 2 penyesuaian: klien API diganti REST dan macro atribut form diganti proxy kosong |
+
+Artinya: paket ini **benar-benar bisa dijalankan & di-deploy tanpa Muse**,
+dengan perilaku aplikasi yang sama. Yang belum berubah di kedua versi:
+payment live (menunggu verifikasi gateway atas nama orang tua).
