@@ -12,6 +12,21 @@ Panduan deploy ke **Vercel** ada di file terpisah: **`PANDUAN-VERCEL.md`**
 (full-stack satu domain, dengan catatan jujur soal data sementara di
 Vercel).
 
+> **Perubahan v1.2.0 — QR meja berisi LINK WEB lengkap (bukan nomor/token saja):**
+> Di versi ≤1.1.1, gambar QR meja hanyalah pola hiasan yang dibuat dari hash
+> token — dipindai kamera HP tidak menghasilkan link web yang bisa dibuka.
+> Di v1.2.0 QR meja adalah **QR asli** (paket `qrcode.react`) yang isinya
+> link lengkap **`https://<domain-kamu>/#/pesan/<token>`**: pelanggan
+> memindai pakai kamera HP → muncul tautan → ketuk → halaman pemesanan
+> mejanya langsung terbuka. Di **Admin → Meja & QR**, link lengkap itu kini
+> tertulis di bawah QR, ada tombol **🔗 Salin Link**, dan tombol
+> **⬇️ Unduh QR** mengunduh QR asli tersebut (SVG).
+> **Wajib setelah deploy ulang dari v1.2.0:** unduh/cetak ulang SEMUA QR
+> meja dari domain final kamu (mis. `pesen-aja.vercel.app`) — QR cetakan
+> lama tidak berisi link web, dan QR yang dibuat saat membuka localhost
+> akan berisi alamat localhost. QR pembayaran QRIS di Kasir tidak berubah:
+> itu tetap pola simulasi sandbox, bukan QR pembayaran asli.
+>
 > **Perbaikan v1.1.1 — layar putih (`'ownKeys' on proxy … 'prototype'`):**
 > Versi sebelumnya memakai Proxy bertarget *function* sebagai pengganti
 > `actionFields`; saat React me-render `<input {...FIELDS.…}>`, browser
@@ -79,8 +94,10 @@ ingin mulai dari kosong lagi.
   dan jaga kerahasiaannya seperti password.
 
 ### Mencoba alur pelanggan (QR meja)
-1. Buka aplikasi staf di `/` → masuk **Admin → Meja & QR**, salin tautan
-   pelanggan salah satu meja (bentuknya `/#/pesan/<token>`).
+1. Buka aplikasi staf di `/` → masuk **Admin → Meja & QR**. Di tiap kartu
+   meja ada QR asli + link web lengkapnya (bentuknya
+   `https://<domain-kamu>/#/pesan/<token>`). Klik **🔗 Salin Link** untuk
+   menyalin link itu, atau pindai QR-nya langsung pakai kamera HP.
 2. Buka tautan itu di tab/HP lain → kamu masuk **halaman pelanggan khusus
    meja tersebut** (lihat bagian Arsitektur di bawah).
 3. Pesan **Nasi Goreng Spesial (Rp 35.000)** → totalnya harus
@@ -156,7 +173,7 @@ Sesuai keputusan desain PesenAja, ada **dua pintu masuk di satu domain**:
 | Pintu | URL | Untuk siapa |
 |---|---|---|
 | Aplikasi staf | `/` | Waiter, Dapur (KDS), Kasir (POS), Admin/Owner |
-| Halaman pelanggan | `/#/pesan/<token-QR-meja>` (juga menerima `?t=` / `?token=` / `?qr=`) | Pelanggan yang scan QR di meja |
+| Halaman pelanggan | `https://<domain>/#/pesan/<token-QR-meja>` — inilah link lengkap isi QR meja (juga menerima `?t=` / `?token=` / `?qr=`) | Pelanggan yang scan QR di meja |
 
 - **Tanpa token → hanya aplikasi staf** yang tampil. **Dengan token → hanya
   halaman pelanggan** untuk meja pemilik token itu, tanpa navigasi staf.
@@ -168,8 +185,10 @@ Sesuai keputusan desain PesenAja, ada **dua pintu masuk di satu domain**:
   manual dan tidak ada mode takeaway di halaman QR (takeaway dilayani Kasir).
 - Ponsel kedua di meja yang sama otomatis melanjutkan sesi aktif yang sama.
 - Token tiap meja bisa dibuat ulang dari **Admin → Meja & QR** (QR lama
-  langsung tidak berlaku). QR yang dicetak mengarah ke domain final kamu —
-  kalau domain berubah, cetak ulang QR-nya.
+  langsung tidak berlaku). QR yang dicetak **berisi link web lengkap ke
+  domain final kamu** — domain diambil dari alamat yang sedang dibuka
+  saat QR dibuat, jadi buat/cetak QR dari domain final (bukan localhost),
+  dan kalau domain berubah, cetak ulang QR-nya.
 
 ---
 
@@ -242,7 +261,9 @@ VPS/Docker (Opsi A) atau Supabase.
 - [ ] Buat ulang token QR bila pernah dibagikan untuk tes publik.
 - [ ] `.env` asli **tidak** di-commit / tidak dibagikan; hanya `.env.example`.
 - [ ] Payment masih **sandbox** sampai verifikasi live selesai (lihat bawah).
-- [ ] Uji scan QR asli yang dicetak, dari HP pelanggan, di domain final.
+- [ ] Uji scan QR asli yang dicetak, dari HP pelanggan, di domain final —
+      hasil pindai harus menampilkan link `https://<domain-final>/…`,
+      bukan nomor/token saja.
 - [ ] Catat domain final — domain berubah = QR harus dicetak ulang.
 
 ### Rollback

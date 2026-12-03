@@ -9,6 +9,7 @@ Tooltip,
 XAxis,
 YAxis,
 } from "recharts";
+import { QRCodeSVG } from "qrcode.react";
 import { api, type ApiResponse } from "./api";
 import imgNasiGoreng from "./assets/nasi-goreng.jpg";
 import imgAyamBakar from "./assets/ayam-bakar.jpg";
@@ -63,6 +64,38 @@ function readCustomerToken(): string | null {
 }
 function customerHash(token: string) {
   return `/pesan/${token}`;
+}
+/* Link web LENGKAP untuk pelanggan — inilah isi QR meja sejak v1.2.0.
+   Contoh: https://pesen-aja.vercel.app/#/pesan/PA-MEJA-1-XXXXXX
+   Domain diambil dari alamat yang sedang dibuka admin/staf, jadi QR
+   WAJIB dibuat/dicetak ulang dari domain final: buka Admin dari domain
+   final (mis. *.vercel.app), baru unduh/cetak QR-nya. QR yang dibuat
+   saat membuka localhost akan berisi alamat localhost. */
+function customerUrl(token: string) {
+  const hash = `#/pesan/${token}`;
+  if (typeof window === "undefined" || !window.location.origin) return hash;
+  const path = window.location.pathname.replace(/index\.html$/, "");
+  return `${window.location.origin}${path}${hash}`;
+}
+async function copyText(text: string) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    try {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand("copy");
+      ta.remove();
+      return ok;
+    } catch {
+      return false;
+    }
+  }
 }
 type Product = State["products"][number];
 type Order = State["orders"][number];
@@ -194,6 +227,27 @@ function Modal({
   );
 }
 
+/* QR MEJA ASLI (sejak v1.2.0) — QR beneran yang bisa dipindai kamera HP.
+   Isinya BUKAN nomor/token saja, melainkan link web lengkap dari
+   customerUrl(): https://<domain>/#/pesan/<token>. Pelanggan memindai
+   dengan kamera biasa → muncul tautan → ketuk → halaman pemesanan meja
+   itu langsung terbuka di browser.
+   (Versi ≤1.1.1 memakai pola hiasan dari hash token yang TIDAK bisa
+   dipindai sebagai link — itulah yang diganti di sini.)
+   QRCodeSVG berasal dari paket "qrcode.react". Bungkus data-table-qr
+   dipakai tombol "Unduh QR" untuk mengambil SVG ini. */
+function TableQrCode({ token, size = 150 }: { token: string; size?: number }) {
+  const url = customerUrl(token);
+  return (
+    <div data-table-qr={token} className="inline-block rounded-xl bg-white p-2" title={url}>
+      <QRCodeSVG value={url} size={size} level="M" marginSize={2} bgColor="#ffffff" fgColor="#14201a" role="img" aria-label={`Kode QR ${url}`} />
+    </div>
+  );
+}
+
+/* Pola hiasan KHUSUS simulasi QRIS sandbox di Kasir — bukan QR meja dan
+   bukan QR pembayaran asli, jadi memang tidak untuk dipindai. QR meja
+   pelanggan memakai TableQrCode di atas. */
 function QrPattern({ token, size = 120 }: { token: string; size?: number }) {
   const cells = useMemo(() => {
     let h = 2166136261;
@@ -1420,7 +1474,9 @@ function WaiterView({ data, actorName }: { data: State; actorName?: string }) {
       {tableDetail && (
         <Modal title={tableDetail.label} onClose={() => setTableDetail(null)}>
           <p className="text-sm text-[var(--dim)]">Kapasitas {tableDetail.capacity} orang • Token QR: <span className="font-mono">{tableDetail.qrToken}</span></p>
-          <div className="mt-3 flex justify-center"><QrPattern token={customerHash(tableDetail.qrToken)} size={140} /></div>
+          <div className="mt-3 flex justify-center"><TableQrCode token={tableDetail.qrToken} size={160} /></div>
+          <p className="mt-1 text-center text-[11px] text-[var(--dim)]">QR ini berisi link web lengkap — pindai pakai kamera HP untuk membuka:</p>
+          <p className="break-all text-center font-mono text-[11px] font-bold">{customerUrl(tableDetail.qrToken)}</p>
           {tableDetail.openSessionId ? (
             <>
               <h4 className="mt-4 text-sm font-bold">Pesanan pada sesi aktif</h4>
@@ -2036,17 +2092,23 @@ function AdminTables({ data }: { data: State }) {
   const [capacity, setCapacity] = useState("4");
   const [editing, setEditing] = useState<RestoTable | null>(null);
   const qrSvgText = (token: string) => {
-    const el = document.querySelector(`svg[aria-label="Kode QR ${token}"]`);
-    return el ? new XMLSerializer().serializeToString(el) : "";
+    const wrap = document.querySelector(`[data-table-qr="${token}"]`);
+    const el = wrap?.querySelector("svg") ?? document.querySelector(`svg[aria-label="Kode QR ${customerUrl(token)}"]`);
+    if (!el) return "";
+    const clone = el.cloneNode(true) as SVGSVGElement;
+    clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+    return new XMLSerializer().serializeToString(clone);
   };
   return (
     <div>
       <h3 className="text-lg font-extrabold">Manajemen Meja &amp; QR Code</h3>
       <p className="mt-1 max-w-2xl text-sm text-[var(--dim)]">
         Halaman pelanggan <strong>terpisah</strong> dari aplikasi staf: setiap QR membuka halaman
-        pemesanan khusus pelanggan di domain yang sama, dibedakan oleh token meja pada tautannya
-        (<span className="font-mono">#/pesan/&lt;token&gt;</span>). Pelanggan tidak masuk ke
-        tampilan Pelayan / Dapur / Kasir / Admin.
+        pemesanan khusus pelanggan di domain yang sama, dibedakan oleh token meja pada tautannya.
+        Isi QR adalah <strong>link web lengkap</strong> (<span className="font-mono">https://&lt;domain-kamu&gt;/#/pesan/&lt;token&gt;</span>) —
+        pelanggan cukup memindai pakai kamera HP, lalu ketuk tautan yang muncul. Pelanggan tidak masuk ke
+        tampilan Pelayan / Dapur / Kasir / Admin. Karena domain ikut tertanam di dalam QR, buat &amp; cetak
+        QR dari domain final kamu (jangan dari localhost).
       </p>
       <form className="mt-3 flex flex-wrap items-end gap-2 rounded-2xl border border-[var(--border)] bg-white p-3" onSubmit={(e) => { e.preventDefault(); if (label.trim()) upsert.mutate({ label: label.trim(), capacity: Number(capacity) || 2 }, { onSuccess: () => { setLabel(""); toast("Meja ditambahkan beserta token QR-nya."); } }); }}>
         <div><label className="block text-xs font-bold" htmlFor="t-label">Label Meja</label><input id="t-label" {...FIELDS.upsertTable.label} className={`${inputCls} mt-1`} placeholder="Meja 13" value={label} onChange={(e) => setLabel(e.target.value)} /></div>
@@ -2062,12 +2124,13 @@ function AdminTables({ data }: { data: State }) {
                 {tb.status === "available" ? "Kosong" : tb.status === "billing" ? "Minta Tagihan" : "Terisi"} • {tb.capacity} org
               </span>
             </div>
-            <div className="mt-2 flex justify-center"><QrPattern token={customerHash(tb.qrToken)} size={130} /></div>
-            <p className="mt-1 font-mono text-[11px] text-[var(--dim)]">#/pesan/{tb.qrToken}</p>
-            <p className="text-[11px] text-[var(--dim)]">Pelanggan memindai QR ini untuk membuka halaman pemesanan {tb.label} — halaman pelanggan terpisah; token divalidasi server sebelum sesi dibuat.</p>
+            <div className="mt-2 flex justify-center"><TableQrCode token={tb.qrToken} size={150} /></div>
+            <p className="mt-1 break-all font-mono text-[11px] font-bold">{customerUrl(tb.qrToken)}</p>
+            <p className="text-[11px] text-[var(--dim)]">↑ Link web inilah isi QR di atas (bukan nomor/token saja). Pelanggan memindai QR ini pakai kamera HP untuk membuka halaman pemesanan {tb.label} — halaman pelanggan terpisah; token divalidasi server sebelum sesi dibuat.</p>
             <div className="mt-3 flex flex-wrap justify-center gap-1.5">
               <button className="rounded-lg bg-[var(--accent)] px-2.5 py-1.5 text-xs font-bold text-white" onClick={() => { window.sessionStorage.setItem("pa-staff-preview", "1"); window.location.hash = customerHash(tb.qrToken); }}>Buka Halaman Pelanggan</button>
-              <button className="rounded-lg bg-[var(--surface-alt)] px-2.5 py-1.5 text-xs font-bold" onClick={() => { const svg = qrSvgText(customerHash(tb.qrToken)); if (svg) downloadText(`qr-${tb.label.replace(/\s+/g, "-")}.svg`, svg, "image/svg+xml"); }}>⬇️ Unduh QR</button>
+              <button className="rounded-lg bg-[var(--surface-alt)] px-2.5 py-1.5 text-xs font-bold" onClick={async () => { const ok = await copyText(customerUrl(tb.qrToken)); toast(ok ? "Link pelanggan disalin — tinggal tempel/kirim." : "Gagal menyalin link, salin manual dari teks di atas.", ok); }}>🔗 Salin Link</button>
+              <button className="rounded-lg bg-[var(--surface-alt)] px-2.5 py-1.5 text-xs font-bold" onClick={() => { const svg = qrSvgText(tb.qrToken); if (svg) downloadText(`qr-${tb.label.replace(/\s+/g, "-")}.svg`, svg, "image/svg+xml"); else toast("QR belum tampil, coba muat ulang halaman.", false); }}>⬇️ Unduh QR</button>
               <button className="rounded-lg bg-[var(--surface-alt)] px-2.5 py-1.5 text-xs font-bold" disabled={regen.isPending} onClick={() => regen.mutate({ id: tb.id })}>Buat Ulang Token</button>
               <button className="rounded-lg bg-[var(--surface-alt)] px-2.5 py-1.5 text-xs font-bold" onClick={() => setEditing(tb)}>Edit</button>
               <button className="rounded-lg bg-red-50 px-2.5 py-1.5 text-xs font-bold text-red-600" disabled={del.isPending} onClick={() => del.mutate({ id: tb.id })}>Hapus</button>
@@ -2362,7 +2425,7 @@ const DEPLOY_FILES: { name: string; desc: string; type: string; content: string 
 
 PesenAja terdiri dari 2 pintu masuk di SATU domain yang sama:
 - Aplikasi staf: /  → Pelayan, Dapur (KDS), Kasir (POS), Admin
-- Halaman pelanggan: /#/pesan/<token-QR-meja> → pelanggan scan QR, tanpa navigasi staf, meja terkunci oleh token
+- Halaman pelanggan: QR meja berisi link lengkap https://<domain-kamu>/#/pesan/<token-QR-meja> → pelanggan scan QR pakai kamera HP, tanpa navigasi staf, meja terkunci oleh token
 
 ## Opsi A — VPS dengan Docker (disarankan)
 Syarat: VPS Ubuntu 22.04+, Docker + Docker Compose, domain (disarankan untuk QR & HTTPS).
@@ -2523,7 +2586,7 @@ function AdminDeploy({ data }: { data: State }) {
         settings: data.settings,
         categories: data.categories,
         products: data.products,
-        tables: data.tables.map((t) => ({ label: t.label, capacity: t.capacity, qrToken: t.qrToken, customerPath: `#/pesan/${t.qrToken}` })),
+        tables: data.tables.map((t) => ({ label: t.label, capacity: t.capacity, qrToken: t.qrToken, customerPath: `#/pesan/${t.qrToken}`, customerUrl: customerUrl(t.qrToken) })),
         employees: data.employees,
       },
       null,
@@ -2603,7 +2666,7 @@ function AdminDeploy({ data }: { data: State }) {
           <li>Payment masih <strong>mode sandbox</strong> (QRIS simulasi, bukan uang asli) sampai verifikasi live selesai. Akun live dipegang orang tua/penanggung jawab usaha dengan KTP + rekening atas nama yang sama; key live hanya diisi di <span className="font-mono">.env</span> server.</li>
           <li>Jangan pernah mengirim nomor KTP, OTP, PIN, atau password lewat chat — pengisian verifikasi hanya di situs resmi gateway.</li>
           <li>File <span className="font-mono">.env</span> asli dan backup JSON (berisi token QR) jangan dibagikan ke publik.</li>
-          <li>Halaman pelanggan tetap terpisah: QR mengarah ke <span className="font-mono">#/pesan/&lt;token&gt;</span> di domain yang sama; bila domain berubah, cetak ulang semua QR meja.</li>
+          <li>Halaman pelanggan tetap terpisah: QR berisi <strong>link web lengkap</strong> <span className="font-mono">https://&lt;domain&gt;/#/pesan/&lt;token&gt;</span> di domain yang sama; bila domain berubah, cetak ulang semua QR meja (link di dalam QR ikut berubah).</li>
         </ul>
       </div>
     </div>
