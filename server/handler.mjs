@@ -13,6 +13,7 @@ import { extname, join, normalize } from "node:path";
 import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Actions } from "./actions.mjs";
+import { ensureDb, flushDb, STORAGE_MODE } from "./db.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const DIST = join(here, "..", "client", "dist");
@@ -43,18 +44,34 @@ function readBody(req) {
   });
 }
 
+// Request API dijalankan SATU-SATU (antrean serial): state aplikasi adalah
+// satu dokumen bersama (file JSON / satu baris Supabase), jadi dua action
+// yang berjalan bersamaan bisa saling menimpa. Skala satu restoran membuat
+// antrean ini tidak terasa; polling baca tetap cepat.
+let apiQueue = Promise.resolve();
+function enqueueApi(task) {
+  const run = apiQueue.then(task, task);
+  apiQueue = run.catch(() => {});
+  return run;
+}
+
 export async function handleRequest(req, res) {
   const url = new URL(req.url || "/", "http://localhost");
   try {
     if (url.pathname === "/api/health") {
-      return sendJson(res, 200, { ok: true, app: "PesenAja", mode: process.env.PAYMENT_MODE || "sandbox" });
+      return sendJson(res, 200, { ok: true, app: "PesenAja", mode: process.env.PAYMENT_MODE || "sandbox", storage: STORAGE_MODE });
     }
     if (req.method === "POST" && url.pathname.startsWith("/api/")) {
       const name = url.pathname.slice("/api/".length);
       const fn = Actions[name];
       if (!fn) return sendJson(res, 404, { error: `Action tidak dikenal: ${name}` });
       const args = await readBody(req);
-      const result = await fn(args);
+      const result = await enqueueApi(async () => {
+        await ensureDb();
+        const out = await fn(args);
+        await flushDb();
+        return out;
+      });
       return sendJson(res, 200, result ?? { ok: true });
     }
     // Static frontend

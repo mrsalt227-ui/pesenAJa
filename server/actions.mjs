@@ -3,6 +3,9 @@
 // harga & total SELALU dihitung ulang di server dari katalog, transisi status
 // divalidasi dengan daftar izin per status, pembayaran Tunai/QRIS bersifat
 // SANDBOX sampai gateway live terhubung (lihat README — Status Payment).
+// v1.3.0: + callWaiter/resolveServiceCall (tombol Panggil Pelayan di halaman
+// pelanggan → notifikasi di Waiter) dan setProductAvailable (status menu
+// habis sekali ketuk dari Admin).
 import { loadDb, saveDb, uid } from "./db.mjs";
 
 const settingsOut = (s) =>
@@ -179,6 +182,15 @@ export const Actions = {
         })),
       history: [...db.history].sort(byCreatedDesc).slice(0, 100)
         .map((h) => ({ ...h, orderCode: codeById.get(h.orderId) ?? "" })),
+      // Panggilan pelayan dari halaman pelanggan (tombol Panggil Pelayan):
+      // yang masih menunggu ditangani tampil lebih dulu.
+      serviceCalls: [...(db.serviceCalls ?? [])].sort(byCreatedDesc).slice(0, 50)
+        .map((c) => ({
+          id: c.id, tableId: c.tableId, tableLabel: c.tableLabel,
+          sessionId: c.sessionId ?? null, type: c.type, status: c.status,
+          guestName: c.guestName ?? "", createdAt: c.createdAt,
+          handledBy: c.handledBy ?? null, handledAt: c.handledAt ?? null,
+        })),
     };
   },
 
@@ -188,7 +200,7 @@ export const Actions = {
     const db = loadDb();
     const tbl = db.tables.find((t) => t.qrToken === qrToken);
     if (!tbl) {
-      return { valid: false, settings: null, table: null, categories: [], products: [], orders: [] };
+      return { valid: false, settings: null, table: null, categories: [], products: [], orders: [], serviceCalls: [] };
     }
     const openSes = db.sessions.find((s) => s.tableId === tbl.id && s.status === "open");
     const ords = openSes
@@ -206,6 +218,16 @@ export const Actions = {
         .map((c) => ({ id: c.id, name: c.name, sort: c.sort })),
       products: [...db.products].sort((a, b) => a.name.localeCompare(b.name)).map(productOut),
       orders: ords.map((o) => orderOut(db, o)),
+      // Panggilan pelayan milik meja ini saja (untuk status "pelayan
+      // dipanggil" di halaman pelanggan) — bukan data meja lain.
+      serviceCalls: [...(db.serviceCalls ?? [])]
+        .filter((c) => c.tableId === tbl.id)
+        .sort((a, b) => b.createdAt - a.createdAt)
+        .slice(0, 20)
+        .map((c) => ({
+          id: c.id, type: c.type, status: c.status, createdAt: c.createdAt,
+          handledAt: c.handledAt ?? null,
+        })),
     };
   },
 
@@ -482,6 +504,62 @@ export const Actions = {
     return { ok: true };
   },
 
+  // Tombol "Panggil Pelayan" di halaman pelanggan (v1.3.0). Pelanggan hanya
+  // bisa memanggil untuk meja pemilik token QR-nya sendiri (token dicek di
+  // server, sama seperti openSession). Jenis panggilan:
+  //   panggil → minta pelayan datang, bill → minta tagihan,
+  //   tambah  → minta dibantu tambah pesanan.
+  // Anti-spam: satu jenis panggilan yang masih "pending" untuk meja yang
+  // sama tidak digandakan — panggilan yang ada dikembalikan apa adanya.
+  async callWaiter({ qrToken, tableId, type, guestName } = {}) {
+    const db = loadDb();
+    const tbl = db.tables.find((t) => t.id === tableId);
+    if (!tbl) throw new Error("Meja tidak ditemukan.");
+    if (qrToken == null || qrToken !== tbl.qrToken) {
+      throw new Error("Kode QR tidak valid untuk meja ini.");
+    }
+    const TYPES = ["panggil", "bill", "tambah"];
+    if (!TYPES.includes(type)) throw new Error("Jenis panggilan tidak dikenal.");
+    if (!Array.isArray(db.serviceCalls)) db.serviceCalls = [];
+    const existing = db.serviceCalls.find(
+      (c) => c.tableId === tbl.id && c.type === type && c.status === "pending",
+    );
+    if (existing) return { ok: true, callId: existing.id, alreadyCalled: true };
+    const openSes = db.sessions.find((s) => s.tableId === tbl.id && s.status === "open");
+    const call = {
+      id: `call-${uid()}`,
+      tableId: tbl.id,
+      tableLabel: tbl.label,
+      sessionId: openSes?.id ?? null,
+      type,
+      status: "pending",
+      guestName: guestName ?? openSes?.guestName ?? "",
+      createdAt: Date.now(),
+      handledBy: null,
+      handledAt: null,
+    };
+    db.serviceCalls.push(call);
+    // Minta tagihan juga menandai meja "billing" (sama seperti requestBill),
+    // supaya kasir ikut melihatnya di daftar meja.
+    if (type === "bill" && openSes) tbl.status = "billing";
+    saveDb();
+    return { ok: true, callId: call.id, alreadyCalled: false };
+  },
+
+  // Waiter/staf menandai panggilan pelanggan selesai ditangani.
+  async resolveServiceCall({ callId, actorName } = {}) {
+    const db = loadDb();
+    const call = (db.serviceCalls ?? []).find((c) => c.id === callId);
+    if (!call) throw new Error("Panggilan tidak ditemukan.");
+    if (call.status === "pending") {
+      call.status = "done";
+      call.handledBy = actorName ?? "Waiter";
+      call.handledAt = Date.now();
+      saveDb();
+    }
+    return { ok: true };
+  },
+
   async closeSession({ sessionId } = {}) {
     const db = loadDb();
     const ses = db.sessions.find((s) => s.id === sessionId);
@@ -529,6 +607,20 @@ export const Actions = {
     const db = loadDb();
     const p = db.products.find((x) => x.id === id);
     if (p) { p.isActive = isActive ? 1 : 0; p.updatedAt = Date.now(); }
+    saveDb();
+    return { ok: true };
+  },
+
+  // Status habis SEKALI KETUK (v1.3.0): admin menandai menu habis/tersedia
+  // tanpa membuka form edit. Menu habis langsung hilang dari halaman
+  // pelanggan, dan createOrder di server tetap menolaknya sebagai
+  // pengaman ganda.
+  async setProductAvailable({ id, isAvailable } = {}) {
+    const db = loadDb();
+    const p = db.products.find((x) => x.id === id);
+    if (!p) throw new Error("Produk tidak ditemukan.");
+    p.isAvailable = isAvailable ? 1 : 0;
+    p.updatedAt = Date.now();
     saveDb();
     return { ok: true };
   },

@@ -12,6 +12,40 @@ Panduan deploy ke **Vercel** ada di file terpisah: **`PANDUAN-VERCEL.md`**
 (full-stack satu domain, dengan catatan jujur soal data sementara di
 Vercel).
 
+> **Perubahan v1.3.0 — tiga prioritas utama: penyimpanan permanen
+> Supabase, tombol Panggil Pelayan, dan status menu habis sekali ketuk:**
+> 1. **Penyimpanan permanen (Supabase).** Server kini punya mode Supabase:
+>    bila env `SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY` terisi, seluruh
+>    data aplikasi disimpan permanen sebagai satu dokumen JSON di tabel
+>    `app_state` proyek Supabase kamu (jalankan
+>    `supabase/migrations/008_app_state.sql` sekali di SQL Editor). Data
+>    **tidak hilang lagi** saat server/Vercel restart atau redeploy —
+>    token QR meja tetap (QR cukup dicetak sekali), pesanan, pembayaran,
+>    laporan, dan PIN karyawan tetap tersimpan. Tanpa env itu, perilaku
+>    lama tetap jalan: file lokal `data/db.json` (di Vercel = `/tmp`
+>    sementara). Mode aktif bisa dicek di `GET /api/health` → field
+>    `storage`: `"supabase"` atau `"file"`. Langkah aktivasi lengkap ada
+>    di `PANDUAN-VERCEL.md` bagian 5. Catatan jujur: state adalah satu
+>    dokumen — bila dua instance server menulis di detik yang sama
+>    persis, tulisan terakhir yang menang; aman untuk skala satu
+>    restoran.
+> 2. **Tombol Panggil Pelayan.** Di halaman pelanggan (saat sesi meja
+>    aktif) kini ada tiga tombol: **🛎️ Panggil Pelayan**,
+>    **➕ Minta Tambah Pesanan**, dan **🧾 Minta Tagihan**. Panggilan
+>    masuk sebagai panel **🛎️ Panggilan Pelanggan** di tampilan Waiter
+>    (lengkap dengan meja, jenis, dan jam), dan waiter menandainya
+>    **Sudah Ditangani ✓**. Pelanggan melihat status "terkirim" di
+>    halamannya; panggilan ganda untuk jenis yang sama tidak dibuat
+>    dobel oleh server, dan token QR dicek di server (pelanggan hanya
+>    bisa memanggil untuk mejanya sendiri). Panggilan "Minta Tagihan"
+>    juga menandai meja berstatus *billing* seperti tombol lama.
+> 3. **Status menu habis sekali ketuk.** Di **Admin → Menu** kini ada
+>    tombol **Tandai Habis / Tersedia Lagi** di tiap produk — tanpa
+>    membuka form edit. Menu yang ditandai habis **langsung hilang dari
+>    halaman pelanggan** (tampilan staf tetap menampilkannya berlabel
+>    Habis), dan server tetap menolak pesanan berisi menu habis sebagai
+>    pengaman ganda.
+>
 > **Perubahan v1.2.2 — tab Deploy di Admin dihapus:**
 > Atas permintaan pemilik, tab **🚀 Deploy** di panel Admin sudah dihapus
 > (menu, halaman unduh file deploy, dan unduh backup JSON dari Admin tidak
@@ -92,7 +126,9 @@ npm start         # server melayani API + frontend dari http://localhost:8787
 Saat pertama dibuka, aplikasi akan mengisi katalog awal secara otomatis
 (tombol/aksi *seed*): restoran, kategori, menu, Meja 1–12 beserta token QR,
 dan karyawan contoh. Data tersimpan di `data/db.json` — hapus file itu bila
-ingin mulai dari kosong lagi.
+ingin mulai dari kosong lagi. (Bila env Supabase terisi, data tersimpan di
+tabel `app_state` Supabase — kosongkan baris `pesenaja-main` di sana untuk
+mulai dari kosong.)
 
 ### Login staf (PIN)
 
@@ -155,22 +191,24 @@ pesenaja/
 ├── server/                    ← BACKEND (Node.js, tanpa framework)
 │   ├── index.mjs              ← server Node biasa (lokal/VPS/Docker): dengarkan PORT
 │   ├── handler.mjs            ← handler HTTP bersama: /api/* + sajikan client/dist
-│   ├── actions.mjs            ← logika bisnis: 24 action (lihat daftar di bawah)
-│   └── db.mjs                 ← penyimpanan file JSON (data/db.json)
+│   ├── actions.mjs            ← logika bisnis: 27 action (lihat daftar di bawah)
+│   └── db.mjs                 ← penyimpanan: file JSON (data/db.json) ATAU Supabase permanen (env SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY)
 ├── supabase/                  ← BACKEND ALTERNATIF PostgreSQL (proyek Supabase-mu)
 │   ├── README.md
-│   └── migrations/001–007.sql ← skema + grants + realtime + seed + policy add-on
+│   └── migrations/001–008.sql ← skema + grants + realtime + seed + policy add-on + tabel app_state (008)
 └── data/                      ← data runtime (db.json dibuat otomatis, gitignored)
 ```
 
 ### Daftar action server (`POST /api/<action>`)
 `getState`, `getCustomerState`, `seedCatalog`, `openSession`, `createOrder`,
 `transitionOrder`, `payOrder`, `refundOrder`, `notifyWaiter`, `requestBill`,
-`closeSession`, `upsertProduct`, `setProductActive`, `upsertCategory`,
+`callWaiter`, `resolveServiceCall`, `closeSession`, `upsertProduct`,
+`setProductActive`, `setProductAvailable`, `upsertCategory`,
 `deleteCategory`, `upsertTable`, `deleteTable`, `regenerateQr`,
 `upsertEmployee`, `setEmployeeActive`, `staffLogin`, `generateStaffPin`,
 `listStaffPins`, `updateSettings`.
-Cek server hidup: `GET /api/health`.
+Cek server hidup: `GET /api/health` (hasilnya kini juga memuat field
+`storage`: `"supabase"` = penyimpanan permanen aktif, `"file"` = file lokal).
 
 Aturan penting yang dijaga server (bukan cuma tampilan):
 - Harga, variasi, add-on, diskon, pajak & service **dihitung ulang di server**
@@ -265,20 +303,27 @@ npm start                   # http://localhost:8787 (atau PORT dari .env)
 Jalankan di balik Nginx (lihat `nginx.conf`) atau process manager (pm2/systemd)
 supaya tetap hidup setelah terminal ditutup / server restart.
 
-### Opsi C — Vercel (full-stack satu domain, dengan catatan data)
+### Opsi C — Vercel (full-stack satu domain)
 Ikuti **`PANDUAN-VERCEL.md`** — langkah demi langkah lewat dashboard
 (GitHub) atau Vercel CLI. Frontend dilayani statis dari `client/dist` dan
 backend berjalan sebagai Serverless Function (`api/index.js` →
 `server/handler.mjs`), jadi API + aplikasi staf + halaman QR pelanggan
-jalan dalam **satu domain Vercel**. **Catatan jujur:** filesystem
-serverless bersifat sementara — `db.json` disimpan di `/tmp` dan bisa
-hilang saat instance restart/redeploy, jadi jalur Vercel cocok untuk
-mencoba online/demo/uji QR; operasional harian tetap disarankan
-VPS/Docker (Opsi A) atau Supabase.
+jalan dalam **satu domain Vercel**. **Catatan data:** filesystem
+serverless bersifat sementara — tanpa Supabase, `db.json` disimpan di
+`/tmp` dan bisa hilang saat instance restart/redeploy (token QR berubah,
+QR harus dicetak ulang). **Aktifkan penyimpanan permanen Supabase**
+(PANDUAN-VERCEL bagian 5: jalankan migration 008 sekali + isi
+`SUPABASE_URL` dan `SUPABASE_SERVICE_ROLE_KEY` di Environment Variables
+Vercel) supaya data & token QR permanen dan jalur Vercel aman untuk
+operasional harian.
 
 ### Checklist sebelum go-live
-- [ ] Backup data: salin file `data/db.json` dari server —
-      isinya menu, meja + token QR, dan pengaturan yang sedang aktif.
+- [ ] Penyimpanan permanen aktif: `GET /api/health` menunjukkan
+      `"storage":"supabase"` (atau kamu memang memilih VPS/Docker).
+- [ ] Backup data: mode file → salin file `data/db.json` dari server;
+      mode Supabase → data tersimpan di proyek Supabase (ekspor tabel
+      `app_state` dari dashboard bila ingin salinan lokal). Isinya menu,
+      meja + token QR, dan pengaturan yang sedang aktif.
 - [ ] Buat ulang token QR bila pernah dibagikan untuk tes publik.
 - [ ] `.env` asli **tidak** di-commit / tidak dibagikan; hanya `.env.example`.
 - [ ] Payment masih **sandbox** sampai verifikasi live selesai (lihat bawah).
@@ -318,7 +363,7 @@ sebelumnya: `docker compose down`, pakai source versi lama,
 | Hal | Versi Muse | Paket standalone ini |
 |---|---|---|
 | Runtime | Server actions + DB bawaan platform Muse | Server Node mandiri (`server/`) + API REST `/api/<action>` |
-| Database runtime | Database per-aplikasi Muse | File lokal `data/db.json` (1 server); skema PostgreSQL setara di `supabase/migrations/` |
+| Database runtime | Database per-aplikasi Muse | File lokal `data/db.json` (1 server), ATAU mode Supabase permanen (state JSON di tabel `app_state`, migration 008) bila env Supabase diisi; skema PostgreSQL per-tabel setara di `supabase/migrations/` 001–007 |
 | Sinkronisasi layar | Polling berkala (React Query) | Sama — polling berkala (React Query) |
 | Payment | QRIS/Tunai sandbox | Sama — QRIS/Tunai sandbox |
 | Kode layar (App.tsx) | Asli (sudah termasuk login PIN staf) | Sama — termasuk login PIN staf (admin 123456, PIN staf acak dari admin); hanya 2 penyesuaian: klien API diganti REST dan macro atribut form diganti proxy kosong |

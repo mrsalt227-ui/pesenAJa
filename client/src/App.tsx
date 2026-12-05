@@ -172,6 +172,13 @@ const STATUS: Record<string, { label: string; cls: string }> = {
   cancelled: { label: "Dibatalkan", cls: "bg-red-100 text-red-700" },
 };
 
+/* Jenis panggilan tombol "Panggil Pelayan" di halaman pelanggan (v1.3.0) */
+const CALL_LABELS: Record<string, string> = {
+  panggil: "🛎️ Panggil Pelayan",
+  bill: "🧾 Minta Tagihan",
+  tambah: "➕ Minta Tambah Pesanan",
+};
+
 function useNow(stepMs = 1000) {
   const [now, setNow] = useState(Date.now());
   useEffect(() => {
@@ -693,12 +700,34 @@ function CustomerView({ data, token }: { data: CustomerState; token: string }) {
     api.createOrder(a),
   );
   const pay = useAction((a: Parameters<typeof api.payOrder>[0]) => api.payOrder(a));
-  const reqBill = useAction(
-    (a: { tableId: string }) => api.requestBill(a),
-    "Tagihan diminta — kasir/pelayan akan datang ke meja Anda.",
+  const callWaiter = useAction(
+    (a: { qrToken: string; tableId: string; type: string; guestName?: string }) =>
+      api.callWaiter(a),
   );
+  const pendingCalls = (data.serviceCalls ?? []).filter(
+    (c: any) => c.status === "pending",
+  );
+  const callService = (type: string) => {
+    callWaiter.mutate(
+      { qrToken: token, tableId, type, guestName: guestName || undefined },
+      {
+        onSuccess: (r) => {
+          if (r?.alreadyCalled) {
+            toast("Panggilanmu sudah terkirim — pelayan sedang menuju mejamu.");
+          } else if (type === "bill") {
+            toast("Tagihan diminta — pelayan/kasir akan datang ke mejamu.");
+          } else {
+            toast("Pelayan dipanggil — mohon tunggu sebentar, ya.");
+          }
+        },
+      },
+    );
+  };
 
-  const activeProducts = data.products.filter((p) => p.isActive);
+  // Menu habis (isAvailable=false) TIDAK ditampilkan ke pelanggan sama
+  // sekali (v1.3.0) — admin menandainya sekali ketuk dari Admin → Menu,
+  // dan server tetap menolak pesanan untuk menu habis sebagai pengaman.
+  const activeProducts = data.products.filter((p) => p.isActive && p.isAvailable);
   const filtered = activeProducts.filter(
     (p) =>
       (cat === "semua" || p.categoryId === cat) &&
@@ -787,9 +816,6 @@ function CustomerView({ data, token }: { data: CustomerState; token: string }) {
           <div className="flex flex-wrap items-center gap-2 rounded-xl bg-[var(--accent-soft)] px-3 py-2 text-sm">
             <span className="font-bold text-[var(--accent-dark)]">Sesi aktif: {myTable.label}</span>
             <span className="text-[var(--dim)]">Pesanan tambahan masuk ke sesi yang sama.</span>
-            <button className={`${btnGhost} ml-auto !py-1 text-xs`} onClick={() => reqBill.mutate({ tableId })}>
-              Minta Tagihan
-            </button>
           </div>
         ) : (
           <div>
@@ -804,6 +830,33 @@ function CustomerView({ data, token }: { data: CustomerState; token: string }) {
                 Mulai Pesan di {table.label}
               </button>
             </div>
+          </div>
+        )}
+
+        {/* Panggil Pelayan (v1.3.0) — tampil saat sesi meja aktif */}
+        {sessionId && (
+          <div className="mt-3 border-t border-dashed border-[var(--border)] pt-3">
+            <p className="text-sm font-bold">Butuh bantuan pelayan? 🛎️</p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {["panggil", "tambah", "bill"].map((type) => {
+                const sent = pendingCalls.some((c: any) => c.type === type);
+                return (
+                  <button
+                    key={type}
+                    className={`${sent ? btnGhost : btnGreen} !py-1.5 text-[13px]`}
+                    disabled={sent || callWaiter.isPending}
+                    onClick={() => callService(type)}
+                  >
+                    {sent ? `✓ Terkirim: ${CALL_LABELS[type]}` : CALL_LABELS[type]}
+                  </button>
+                );
+              })}
+            </div>
+            {pendingCalls.length > 0 && (
+              <p className="mt-2 text-xs font-semibold text-[var(--accent-dark)]">
+                Panggilanmu sudah masuk ke pelayan ({pendingCalls.map((c: any) => `${CALL_LABELS[c.type] ?? c.type} • ${jam(c.createdAt)}`).join(", ")}) — mohon tunggu, pelayan sedang menuju mejamu.
+              </p>
+            )}
           </div>
         )}
       </section>
@@ -1353,6 +1406,8 @@ function WaiterView({ data, actorName }: { data: State; actorName?: string }) {
   const [tableDetail, setTableDetail] = useState<RestoTable | null>(null);
   const transition = useAction((a: Parameters<typeof api.transitionOrder>[0]) => api.transitionOrder(a));
   const closeSession = useAction((a: { sessionId: string }) => api.closeSession(a), "Sesi ditutup — meja kembali tersedia.");
+  const resolveCall = useAction((a: { callId: string; actorName?: string }) => api.resolveServiceCall(a), "Panggilan ditandai selesai ditangani.");
+  const pendingServiceCalls = (data.serviceCalls ?? []).filter((c: any) => c.status === "pending");
 
   const active = data.orders.filter((o) => !["completed", "cancelled"].includes(o.status));
   const ready = data.orders.filter((o) => o.status === "ready");
@@ -1390,6 +1445,24 @@ function WaiterView({ data, actorName }: { data: State; actorName?: string }) {
           </div>
         ))}
       </div>
+
+      {pendingServiceCalls.length > 0 && (
+        <div className="mt-4 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3">
+          <p className="text-sm font-bold text-amber-900">🛎️ Panggilan Pelanggan ({pendingServiceCalls.length} menunggu)</p>
+          <ul className="mt-2 flex flex-col gap-2">
+            {pendingServiceCalls.map((c: any) => (
+              <li key={c.id} className="flex flex-wrap items-center gap-2 rounded-xl bg-white px-3 py-2 text-sm">
+                <span className="font-bold">{c.tableLabel}</span>
+                <span>{CALL_LABELS[c.type] ?? c.type}{c.guestName ? ` — ${c.guestName}` : ""}</span>
+                <span className="text-xs text-[var(--dim)]">pukul {jam(c.createdAt)}</span>
+                <button className={`${btnGreen} ml-auto !py-1 text-xs`} disabled={resolveCall.isPending} onClick={() => resolveCall.mutate({ callId: c.id, actorName: me })}>
+                  Sudah Ditangani ✓
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       {notifications.length > 0 && (
         <div className="mt-4 rounded-2xl border border-green-200 bg-green-50 px-4 py-3">
@@ -1951,6 +2024,7 @@ type OptRow = { name: string; price: string };
 function AdminMenu({ data }: { data: State }) {
   const upsert = useAction((a: Parameters<typeof api.upsertProduct>[0]) => api.upsertProduct(a));
   const setActive = useAction((a: Parameters<typeof api.setProductActive>[0]) => api.setProductActive(a));
+  const toggleAvailable = useAction((a: Parameters<typeof api.setProductAvailable>[0]) => api.setProductAvailable(a));
   const upsertCat = useAction((a: Parameters<typeof api.upsertCategory>[0]) => api.upsertCategory(a));
   const deleteCat = useAction((a: { id: string }) => api.deleteCategory(a), "Kategori dihapus.");
   const [editing, setEditing] = useState<Product | "new" | null>(null);
@@ -2058,6 +2132,11 @@ function AdminMenu({ data }: { data: State }) {
                 <td className="px-4 py-2.5">
                   <span className="flex gap-1.5">
                     <button className="rounded-lg bg-[var(--surface-alt)] px-2.5 py-1.5 text-xs font-bold" onClick={() => openEdit(p)}>Edit</button>
+                    {p.isActive && (
+                      <button className={`rounded-lg px-2.5 py-1.5 text-xs font-bold ${p.isAvailable ? "bg-red-50 text-red-600" : "bg-green-100 text-green-800"}`} disabled={toggleAvailable.isPending} onClick={() => toggleAvailable.mutate({ id: p.id, isAvailable: !p.isAvailable }, { onSuccess: () => toast(p.isAvailable ? `"${p.name}" ditandai HABIS — langsung hilang dari halaman pelanggan.` : `"${p.name}" tersedia lagi di halaman pelanggan.`) })}>
+                        {p.isAvailable ? "Tandai Habis" : "Tersedia Lagi"}
+                      </button>
+                    )}
                     <button className="rounded-lg bg-[var(--surface-alt)] px-2.5 py-1.5 text-xs font-bold" disabled={setActive.isPending} onClick={() => setActive.mutate({ id: p.id, isActive: !p.isActive }, { onSuccess: () => toast(p.isActive ? `"${p.name}" dinonaktifkan.` : `"${p.name}" diaktifkan.`) })}>
                       {p.isActive ? "Nonaktifkan" : "Aktifkan"}
                     </button>

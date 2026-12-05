@@ -12,19 +12,33 @@ milikmu (proyek `pesenaja`), sama seperti yang sudah dijalankan sebelumnya:
 | `migrations/005_addons_fix.sql` | Perbaikan data add-on |
 | `migrations/006_addons_values.sql` | Nilai add-on: Telur Mata Sapi Rp 3.000, Kerupuk Tambahan Rp 1.000 |
 | `migrations/007_addons_policy.sql` | Policy SELECT untuk product_addons agar terbaca API |
+| `migrations/008_app_state.sql` | **(v1.3.0)** Tabel `app_state` — penyimpanan permanen state server standalone (satu dokumen JSON, hanya bisa diakses service role). Wajib dijalankan sekali bila mau mengaktifkan mode Supabase di `server/db.mjs` |
 
 ## Cara pakai
 1. Buka Dashboard Supabase proyek `pesenaja` → SQL Editor.
-2. Jalankan file berurutan 001 → 007 (lewati yang sudah pernah dijalankan).
+2. Jalankan file berurutan 001 → 008 (lewati yang sudah pernah dijalankan).
+   **008 wajib** bila mau mengaktifkan penyimpanan permanen di bawah.
 3. Pastikan bucket Storage `product-images` ada (public read).
-4. Salin Project URL + anon key + service role key ke `.env` di server saja
+4. Salin Project URL + service role key ke `.env` di server saja
    (service role key TIDAK BOLEH masuk frontend / repo publik).
+
+## Penyimpanan permanen server (v1.3.0) — tabel `app_state`
+Sejak v1.3.0 server bawaan (`server/db.mjs`) punya **mode Supabase**: bila
+env `SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY` terisi, seluruh state
+aplikasi (menu, meja + token QR, sesi, pesanan, pembayaran, karyawan,
+panggilan pelayan) disimpan sebagai satu dokumen JSON di baris
+`app_state` id `pesenaja-main`, diakses lewat PostgREST dengan service
+role key. Efeknya: data **tidak hilang** saat server/Vercel restart atau
+redeploy — QR yang sudah dicetak tetap berlaku. Tanpa env itu, server
+kembali ke mode file lokal `data/db.json` seperti sebelumnya.
+Tabel `app_state` memakai RLS tanpa policy publik: anon key tidak bisa
+menyentuhnya sama sekali; hanya service role (server) yang bisa.
 
 ## Hubungannya dengan server bawaan paket ini
 Server bawaan (`server/`) berjalan mandiri memakai file data lokal
 (`data/db.json`) supaya paket ini langsung bisa dijalankan & diuji tanpa
 setup apa pun — logika bisnisnya sama persis (validasi token QR, hitung
 ulang harga/pajak/service di server, transisi status, pembayaran sandbox).
-Migration di folder ini adalah jalur upgrade-nya bila nanti backend mau
-dipindah penuh ke PostgreSQL/Supabase: tabel & aturannya sudah setara,
-tinggal ganti lapisan penyimpanan di `server/db.mjs` dengan klien Supabase.
+Mode Supabase di atas menyimpan dokumen state yang sama ke PostgreSQL;
+skema relasional lengkap (001–007) tetap tersedia sebagai jalur upgrade
+bila nanti backend mau dipindah penuh per-tabel ke PostgreSQL.
