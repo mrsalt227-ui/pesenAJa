@@ -212,6 +212,13 @@ const L: Record<string, { id: string; en: string }> = {
   noteLabel: { id: "Catatan", en: "Note" },
   cancelledBecause: { id: "Dibatalkan", en: "Cancelled" },
   giveReview: { id: "⭐ Beri Rating & Ulasan", en: "⭐ Rate & Review" },
+  heroKicker: { id: "🍛 Rasa Nusantara • Resep Keluarga", en: "🍛 Nusantara Flavours • Family Recipes" },
+  ourStory: { id: "Dari dapur keluarga kami", en: "From our family kitchen" },
+  storyText: { id: "Setiap masakan dimasak perlahan dengan rempah segar pilihan — seperti masakan rumah untuk keluarga sendiri.", en: "Every dish is slow-cooked with fresh, hand-picked spices — like a home-cooked meal for our own family." },
+  recipeFrom: { id: "Resep keluarga", en: "Family recipe" },
+  popularTitle: { id: "⭐ Paling Disukai Keluarga", en: "⭐ Family Favourites" },
+  allMenu: { id: "Semua Menu", en: "All Menu" },
+  callNote: { id: "Pelayan kami siap membantu — seperti keluarga sendiri.", en: "Our waiters are happy to help — like family." },
   reviewed: { id: "⭐ Sudah diulas — terima kasih!", en: "⭐ Reviewed — thank you!" },
   status_pending: { id: "Pesananmu diterima — menunggu konfirmasi dapur.", en: "Your order was received — waiting for kitchen confirmation." },
   status_confirmed: { id: "Dikonfirmasi — dapur akan segera menyiapkan pesananmu.", en: "Confirmed — the kitchen will prepare your order shortly." },
@@ -227,12 +234,12 @@ const tr = (lang: Lang, key: string) => L[key]?.[lang] ?? L[key]?.id ?? key;
 /* Label menu (v1.4.0, fitur 9): tags produk dari Admin, tampil sebagai
    badge di kartu menu pelanggan + bisa diketuk untuk memfilter. */
 const TAG_META: Record<string, { id: string; en: string; icon: string; cls: string }> = {
-  pedas: { id: "Pedas", en: "Spicy", icon: "🌶️", cls: "bg-red-100 text-red-700" },
-  "best-seller": { id: "Best Seller", en: "Best Seller", icon: "⭐", cls: "bg-amber-100 text-amber-800" },
-  vegetarian: { id: "Vegetarian", en: "Vegetarian", icon: "🌱", cls: "bg-green-100 text-green-800" },
-  sehat: { id: "Sehat", en: "Healthy", icon: "🥗", cls: "bg-emerald-100 text-emerald-800" },
-  manis: { id: "Manis", en: "Sweet", icon: "🍰", cls: "bg-pink-100 text-pink-700" },
-  segar: { id: "Segar", en: "Fresh", icon: "🍋", cls: "bg-lime-100 text-lime-800" },
+  pedas: { id: "Pedas", en: "Spicy", icon: "🌶️", cls: "bg-orange-100 text-orange-800 ring-1 ring-orange-200" },
+  "best-seller": { id: "Best Seller", en: "Best Seller", icon: "⭐", cls: "bg-amber-100 text-amber-900 ring-1 ring-amber-300" },
+  vegetarian: { id: "Vegetarian", en: "Vegetarian", icon: "🌱", cls: "bg-lime-100 text-lime-800 ring-1 ring-lime-200" },
+  sehat: { id: "Sehat", en: "Healthy", icon: "🥗", cls: "bg-emerald-100 text-emerald-800 ring-1 ring-emerald-200" },
+  manis: { id: "Manis", en: "Sweet", icon: "🍰", cls: "bg-rose-100 text-rose-700 ring-1 ring-rose-200" },
+  segar: { id: "Segar", en: "Fresh", icon: "🍋", cls: "bg-yellow-100 text-yellow-800 ring-1 ring-yellow-200" },
 };
 function TagBadges({ p, lang }: { p: Product; lang: Lang }) {
   const tags = [...(p.isPopular ? ["best-seller"] : []), ...(p.tags ?? [])].filter((x, i, a) => a.indexOf(x) === i);
@@ -242,7 +249,7 @@ function TagBadges({ p, lang }: { p: Product; lang: Lang }) {
       {tags.map((tg) => TAG_META[tg] ? (
         <span key={tg} className={`inline-block rounded-full px-2 py-0.5 text-[10px] font-extrabold ${TAG_META[tg].cls}`}>{TAG_META[tg].icon} {lang === "en" ? TAG_META[tg].en : TAG_META[tg].id}</span>
       ) : (
-        <span key={tg} className="inline-block rounded-full bg-stone-100 px-2 py-0.5 text-[10px] font-extrabold text-stone-700">{tg}</span>
+        <span key={tg} className="inline-block rounded-full bg-[#fdf0dd] px-2 py-0.5 text-[10px] font-extrabold text-[#7c2d12] ring-1 ring-orange-100">{tg}</span>
       ))}
     </span>
   );
@@ -306,10 +313,10 @@ function ImageZoomModal({ p, onClose }: { p: Product; onClose: () => void }) {
   const src = p.imageKey ? IMAGES[p.imageKey] : undefined;
   return (
     <div className="fixed inset-0 z-[70] flex flex-col items-center justify-center bg-black/90 p-4" role="dialog" aria-label={`Foto ${p.name}`} onClick={onClose}>
-      {src ? <img src={src} alt={p.name} className="max-h-[78vh] w-auto max-w-full rounded-2xl object-contain" /> : <div className="flex h-64 w-64 items-center justify-center rounded-2xl bg-[var(--accent-soft)] text-7xl font-extrabold text-[var(--accent)]">{p.name.slice(0, 1)}</div>}
-      <p className="mt-3 text-center font-bold text-white">{p.name} • <span className="tnum">{rp(p.price)}</span></p>
+      {src ? <img src={src} alt={p.name} className="max-h-[78vh] w-auto max-w-full rounded-2xl object-contain" /> : <div className="flex h-64 w-64 items-center justify-center rounded-2xl bg-orange-100 font-display text-7xl font-black text-[#9a3412]">{p.name.slice(0, 1)}</div>}
+      <p className="font-display mt-3 text-center text-lg font-bold text-amber-50">{p.name} • <span className="tnum">{rp(p.price)}</span></p>
       <p className="mt-1 max-w-md text-center text-sm text-white/70">{p.description}</p>
-      <button className="mt-4 rounded-full bg-white px-5 py-2 text-sm font-bold text-black" onClick={onClose}>✕ Tutup</button>
+      <button className="mt-4 rounded-full bg-amber-400 px-5 py-2 text-sm font-bold text-[#431407]" onClick={onClose}>✕ Tutup</button>
     </div>
   );
 }
@@ -370,19 +377,24 @@ function Modal({
   onClose,
   children,
   wide,
+  cust,
 }: {
   title: string;
   onClose: () => void;
   children: ReactNode;
   wide?: boolean;
+  /* cust = tema Rasa Nusantara (v1.5.0) — hanya modal pelanggan yang
+     memakainya; modal staf tampil seperti sebelumnya. */
+  cust?: boolean;
 }) {
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4" role="dialog" aria-label={title}>
-      <div className={`max-h-[92vh] w-full overflow-y-auto rounded-t-3xl bg-white shadow-xl sm:rounded-3xl ${wide ? "max-w-3xl" : "max-w-lg"}`}>
-        <div className="sticky top-0 flex items-center justify-between border-b border-[var(--border)] bg-white px-5 py-3">
-          <h3 className="text-base font-bold">{title}</h3>
-          <button aria-label="Tutup" onClick={onClose} className="rounded-full bg-stone-100 px-3 text-lg leading-none">×</button>
+      <div className={`max-h-[92vh] w-full overflow-y-auto rounded-t-3xl shadow-xl sm:rounded-3xl ${cust ? "bg-[var(--cust-paper)]" : "bg-white"} ${wide ? "max-w-3xl" : "max-w-lg"}`}>
+        <div className={`sticky top-0 flex items-center justify-between border-b px-5 py-3 ${cust ? "border-[var(--cust-line)] bg-[var(--cust-paper)]" : "border-[var(--border)] bg-white"}`}>
+          <h3 className={cust ? "font-display text-lg font-bold text-[var(--cust-ink)]" : "text-base font-bold"}>{title}</h3>
+          <button aria-label="Tutup" onClick={onClose} className={`rounded-full px-3 text-lg leading-none ${cust ? "bg-orange-100 text-[var(--cust-chili-dark)]" : "bg-stone-100"}`}>×</button>
         </div>
+        {cust && <div className="batik-strip" aria-hidden />}
         <div className="px-5 py-4">{children}</div>
       </div>
     </div>
@@ -446,7 +458,7 @@ function ProductImg({ p, className }: { p: Product; className: string }) {
   const src = p.imageKey ? IMAGES[p.imageKey] : undefined;
   if (src) return <img src={src} alt={p.name} className={className} loading="lazy" />;
   return (
-    <div className={`${className} flex items-center justify-center bg-[var(--accent-soft)] text-3xl font-extrabold text-[var(--accent)]`} aria-label={p.name}>
+    <div className={`${className} flex items-center justify-center bg-[linear-gradient(135deg,#ffedd5,#fde68a)] font-display text-3xl font-black text-[#9a3412]`} aria-label={p.name}>
       {p.name.slice(0, 1)}
     </div>
   );
@@ -469,6 +481,14 @@ const btnDark =
   "rounded-xl bg-[var(--accent-dark)] px-4 py-2 text-sm font-bold text-white disabled:opacity-40";
 const inputCls =
   "w-full rounded-xl border border-[var(--border)] bg-white px-3 py-2 text-sm outline-none focus:border-[var(--accent)]";
+/* v1.5.0 RASA NUSANTARA — gaya KHUSUS halaman pelanggan: tombol cabai
+   membulat penuh + input krem membulat. Komponen staf tidak memakai ini. */
+const btnCust =
+  "rounded-full bg-[linear-gradient(180deg,#ea580c,#c2410c)] px-4 py-2 text-sm font-bold text-white shadow-[0_6px_14px_-6px_rgba(194,65,12,0.55)] disabled:opacity-40 hover:brightness-95";
+const btnCustGhost =
+  "rounded-full border border-[var(--cust-line)] bg-[var(--cust-paper)] px-4 py-2 text-sm font-semibold text-[var(--cust-ink)] disabled:opacity-40";
+const inputCust =
+  "w-full rounded-full border border-[var(--cust-line)] bg-[var(--cust-paper)] px-4 py-2.5 text-sm text-[var(--cust-ink)] outline-none placeholder:text-[var(--cust-dim)] focus:border-[var(--cust-chili)]";
 
 /* ---------- Cart model (shared customer + POS) ---------- */
 type CartLine = {
@@ -743,6 +763,15 @@ function useAction<TArgs, TRes>(
 
 /* ================= GERBANG PELANGGAN (tautan QR bertoken) ================= */
 function CustomerGate({ token }: { token: string }) {
+  // v1.5.0: latar krem Rasa Nusantara menutupi seluruh halaman pelanggan
+  // (body diwarnai selama gerbang pelanggan terbuka, lalu dikembalikan).
+  useEffect(() => {
+    const prev = document.body.style.background;
+    document.body.style.background = "#fdf6ec";
+    return () => {
+      document.body.style.background = prev;
+    };
+  }, []);
   const q = useQuery({
     queryKey: ["customer-state", token],
     queryFn: () => api.getCustomerState({ qrToken: token }),
@@ -764,15 +793,15 @@ function CustomerGate({ token }: { token: string }) {
     }
   };
   return (
-    <div>
+    <div className="cust-page -mx-3 -mt-4 min-h-screen px-3 pb-6 pt-4 sm:-mx-4 sm:px-4">
       {preview && (
-        <div className="mb-3 flex flex-wrap items-center gap-2 rounded-2xl bg-[var(--accent-dark)] px-4 py-2.5 text-sm text-white">
+        <div className="mb-3 flex flex-wrap items-center gap-2 rounded-[1.25rem] bg-[#7c2d12] px-4 py-2.5 text-sm text-white ring-1 ring-amber-400/40">
           <span>
             👀 <strong>Pratinjau staf:</strong> ini halaman pelanggan yang terbuka saat QR
             meja dipindai — terpisah dari aplikasi staf.
           </span>
           <button
-            className="ml-auto rounded-full bg-white px-3 py-1 text-[13px] font-bold text-[var(--accent-dark)]"
+            className="ml-auto rounded-full bg-amber-400 px-3 py-1 text-[13px] font-bold text-[#431407]"
             onClick={backToStaff}
           >
             ← Kembali ke Aplikasi Staf
@@ -780,29 +809,29 @@ function CustomerGate({ token }: { token: string }) {
         </div>
       )}
       {q.isPending ? (
-        <div className="py-20 text-center text-[var(--dim)]">
-          <p className="text-lg font-semibold text-[var(--text)]">Memuat menu…</p>
+        <div className="py-20 text-center text-[var(--cust-dim)]">
+          <p className="font-display text-xl font-bold text-[var(--cust-ink)]">Memuat menu…</p>
           <p className="mt-1 text-sm">Memvalidasi kode QR meja Anda.</p>
         </div>
       ) : q.error || !q.data ? (
         <div className="py-20 text-center">
-          <p className="font-semibold text-red-600">Gagal memuat halaman pemesanan.</p>
-          <button className={`${btnGreen} mt-3`} onClick={() => q.refetch()}>
+          <p className="font-semibold text-red-700">Gagal memuat halaman pemesanan.</p>
+          <button className={`${btnCust} mt-3`} onClick={() => q.refetch()}>
             Coba Lagi
           </button>
         </div>
       ) : !q.data.valid || !q.data.table ? (
         <div className="mx-auto max-w-md py-16 text-center">
           <p className="text-5xl" aria-hidden>🚫</p>
-          <h2 className="mt-3 text-xl font-extrabold">Kode QR Tidak Valid</h2>
-          <p className="mt-2 text-sm text-[var(--dim)]">
+          <h2 className="font-display mt-3 text-xl font-bold text-[var(--cust-ink)]">Kode QR Tidak Valid</h2>
+          <p className="mt-2 text-sm text-[var(--cust-dim)]">
             Token pada QR ini tidak dikenali — mungkin QR meja sudah dibuat ulang oleh
             restoran. Silakan minta bantuan pelayan untuk mendapatkan QR yang terbaru.
           </p>
         </div>
       ) : !q.data.settings ? (
-        <div className="py-20 text-center text-[var(--dim)]">
-          <p className="font-semibold text-[var(--text)]">Restoran belum siap menerima pesanan.</p>
+        <div className="py-20 text-center text-[var(--cust-dim)]">
+          <p className="font-display text-lg font-bold text-[var(--cust-ink)]">Restoran belum siap menerima pesanan.</p>
           <p className="mt-1 text-sm">Silakan hubungi staf restoran.</p>
         </div>
       ) : (
@@ -884,6 +913,12 @@ function CustomerView({ data, token }: { data: CustomerState; token: string }) {
       (tagFilter === "semua" || p.tags?.includes(tagFilter) || (tagFilter === "best-seller" && p.isPopular)) &&
       p.name.toLowerCase().includes(query.toLowerCase()),
   );
+  // v1.5.0 Rasa Nusantara: baris "Paling Disukai Keluarga" — menu populer
+  // / paling laris, diturunkan dari data katalog yang sudah ada.
+  const popular = [...activeProducts]
+    .filter((p) => p.isPopular || (p.soldCount ?? 0) > 0)
+    .sort((a, b) => (b.soldCount ?? 0) - (a.soldCount ?? 0))
+    .slice(0, 6);
   const myOrders = data.orders.filter(
     (o) =>
       (sessionId && o.sessionId === sessionId) ||
@@ -945,44 +980,56 @@ function CustomerView({ data, token }: { data: CustomerState; token: string }) {
 
   if (!s || !table) return null;
   return (
-    <div className="mx-auto max-w-3xl">
-      {/* Restaurant hero */}
-      <section className="overflow-hidden rounded-3xl bg-[var(--accent-dark)] text-white">
+    <div className="cust-rise mx-auto max-w-3xl">
+      {/* Sampul restoran — v1.5.0 RASA NUSANTARA: pita motif kawung,
+          foto hidangan andalan, nama restoran serif Fraunces di atas
+          gradasi cokelat rempah, lencana meja kunyit, dan strip cerita
+          "Dari dapur keluarga kami". Hanya halaman pelanggan. */}
+      <section className="overflow-hidden rounded-[1.75rem] bg-[#7c2d12] text-white shadow-[0_18px_36px_-18px_rgba(124,45,18,0.55)] ring-1 ring-[#9a3412]">
+        <div className="batik-band h-5" aria-hidden />
         <div className="relative">
-          <img src={imgNasiGoreng} alt="Hidangan andalan restoran" className="h-36 w-full object-cover opacity-70 sm:h-44" />
-          <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent p-4 pt-10">
-            <p className="text-xl font-extrabold">{tr(lang, "welcome")}</p>
-            <p className="text-sm text-green-100">{tr(lang, "at")} {s.restaurantName} — {s.tagline}</p>
-          </div>
-          <span className={`absolute right-3 top-3 rounded-full px-3 py-1 text-xs font-bold ${s.isOpen ? "bg-green-500 text-white" : "bg-red-500 text-white"}`}>
+          <img src={imgNasiGoreng} alt="Hidangan andalan restoran" className="h-44 w-full object-cover sm:h-52" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#431407]/95 via-[#7c2d12]/35 to-transparent" aria-hidden />
+          <span className={`absolute right-3 top-3 rounded-full px-3 py-1 text-xs font-bold shadow ${s.isOpen ? "bg-[#65a30d] text-white" : "bg-red-600 text-white"}`}>
             {s.isOpen ? `● ${tr(lang, "open")} • ${s.openTime}–${s.closeTime}` : `● ${tr(lang, "closed")}`}
           </span>
+          <div className="absolute inset-x-0 bottom-0 p-4 sm:p-5">
+            <p className="text-[11px] font-extrabold uppercase tracking-[0.18em] text-amber-300">{tr(lang, "heroKicker")}</p>
+            <p className="font-display mt-1 text-[26px] font-black leading-tight text-amber-50">{s.restaurantName}</p>
+            <p className="mt-0.5 text-sm italic text-amber-100/90">{s.tagline}</p>
+            <p className="mt-2 text-sm text-amber-50">{tr(lang, "welcome")} {tr(lang, "orderingFor")} <strong className="rounded-full bg-amber-400 px-2 py-0.5 text-[12px] font-extrabold text-[#431407]">{table.label}</strong> ({tr(lang, "fromQr")})</p>
+          </div>
         </div>
-        <div className="flex flex-wrap items-center gap-2 px-4 py-2.5">
-          <p className="text-xs text-green-100">📍 {s.address} • 🍽️ {tr(lang, "orderingFor")} <strong>{table.label}</strong> ({tr(lang, "fromQr")})</p>
-          <span className="ml-auto flex overflow-hidden rounded-full border border-white/40 text-[11px] font-extrabold" role="group" aria-label="Language / Bahasa">
-            <button onClick={() => changeLang("id")} aria-pressed={lang === "id"} className={`px-2.5 py-1 ${lang === "id" ? "bg-white text-[var(--accent-dark)]" : "text-white"}`}>🇮🇩 ID</button>
-            <button onClick={() => changeLang("en")} aria-pressed={lang === "en"} className={`px-2.5 py-1 ${lang === "en" ? "bg-white text-[var(--accent-dark)]" : "text-white"}`}>🇬🇧 EN</button>
+        <div className="flex flex-wrap items-center gap-2 px-4 py-3 sm:px-5">
+          <p className="text-xs text-amber-100">📍 {s.address}</p>
+          <span className="ml-auto flex overflow-hidden rounded-full border border-amber-200/50 text-[11px] font-extrabold" role="group" aria-label="Language / Bahasa">
+            <button onClick={() => changeLang("id")} aria-pressed={lang === "id"} className={`px-2.5 py-1 ${lang === "id" ? "bg-amber-400 text-[#431407]" : "text-amber-50"}`}>🇮🇩 ID</button>
+            <button onClick={() => changeLang("en")} aria-pressed={lang === "en"} className={`px-2.5 py-1 ${lang === "en" ? "bg-amber-400 text-[#431407]" : "text-amber-50"}`}>🇬🇧 EN</button>
           </span>
+        </div>
+        <div className="border-t border-amber-200/20 px-4 py-3 sm:px-5">
+          <p className="font-display text-sm font-bold text-amber-200">{tr(lang, "ourStory")}</p>
+          <p className="mt-0.5 text-[13px] leading-relaxed text-amber-50/85">{tr(lang, "storyText")}</p>
         </div>
       </section>
 
       {/* Sesi meja dari QR — meja terkunci oleh token, tidak dipilih manual */}
-      <section className="mt-3 rounded-3xl border border-[var(--border)] bg-white p-4">
+      <section className="cust-card mt-4 rounded-[1.75rem] p-4 sm:p-5">
         {sessionId && myTable ? (
-          <div className="flex flex-wrap items-center gap-2 rounded-xl bg-[var(--accent-soft)] px-3 py-2 text-sm">
-            <span className="font-bold text-[var(--accent-dark)]">{tr(lang, "sessionActive")}: {myTable.label}</span>
-            <span className="text-[var(--dim)]">{tr(lang, "sessionNote")}</span>
+          <div className="flex flex-wrap items-center gap-2 rounded-2xl bg-[var(--cust-leaf-soft)] px-3.5 py-2.5 text-sm ring-1 ring-lime-200">
+            <span className="font-bold text-[#3f6212]">🌿 {tr(lang, "sessionActive")}: {myTable.label}</span>
+            <span className="text-[var(--cust-dim)]">{tr(lang, "sessionNote")}</span>
           </div>
         ) : (
           <div>
-            <p className="text-sm">
-              {tr(lang, "connectedTo")} <strong>{table.label}</strong> {tr(lang, "viaQr")}
+            <p className="font-display text-base font-bold text-[var(--cust-ink)]">🍽️ {table.label}</p>
+            <p className="mt-1 text-sm leading-relaxed text-[var(--cust-dim)]">
+              {tr(lang, "connectedTo")} <strong className="text-[var(--cust-ink)]">{table.label}</strong> {tr(lang, "viaQr")}
             </p>
             <div className="mt-2.5 flex flex-col gap-2 sm:flex-row">
               <label className="sr-only" htmlFor="cust-name">Nama Anda</label>
-              <input id="cust-name" {...FIELDS.openSession.guestName} className={inputCls} placeholder={tr(lang, "yourName")} value={guestName} onChange={(e) => setGuestName(e.target.value)} />
-              <button className={`${btnGreen} whitespace-nowrap`} onClick={startSession} disabled={openSession.isPending}>
+              <input id="cust-name" {...FIELDS.openSession.guestName} className={inputCust} placeholder={tr(lang, "yourName")} value={guestName} onChange={(e) => setGuestName(e.target.value)} />
+              <button className={`${btnCust} whitespace-nowrap !px-5 !py-2.5`} onClick={startSession} disabled={openSession.isPending}>
                 {tr(lang, "startOrder")} {table.label}
               </button>
             </div>
@@ -991,15 +1038,16 @@ function CustomerView({ data, token }: { data: CustomerState; token: string }) {
 
         {/* Panggil Pelayan (v1.3.0) — tampil saat sesi meja aktif */}
         {sessionId && (
-          <div className="mt-3 border-t border-dashed border-[var(--border)] pt-3">
-            <p className="text-sm font-bold">{tr(lang, "needHelp")}</p>
+          <div className="mt-4 border-t border-dashed border-[var(--cust-line)] pt-3.5">
+            <p className="font-display text-[15px] font-bold text-[var(--cust-ink)]">{tr(lang, "needHelp")}</p>
+            <p className="mt-0.5 text-xs text-[var(--cust-dim)]">{tr(lang, "callNote")}</p>
             <div className="mt-2 flex flex-wrap gap-2">
               {["panggil", "tambah", "bill"].map((type) => {
                 const sent = pendingCalls.some((c: any) => c.type === type);
                 return (
                   <button
                     key={type}
-                    className={`${sent ? btnGhost : btnGreen} !py-1.5 text-[13px]`}
+                    className={`${sent ? btnCustGhost : btnCust} !py-1.5 text-[13px]`}
                     disabled={sent || callWaiter.isPending}
                     onClick={() => callService(type)}
                   >
@@ -1009,7 +1057,7 @@ function CustomerView({ data, token }: { data: CustomerState; token: string }) {
               })}
             </div>
             {pendingCalls.length > 0 && (
-              <p className="mt-2 text-xs font-semibold text-[var(--accent-dark)]">
+              <p className="mt-2 text-xs font-semibold text-[#3f6212]">
                 Panggilanmu sudah masuk ke pelayan ({pendingCalls.map((c: any) => `${CALL_LABELS[c.type] ?? c.type} • ${jam(c.createdAt)}`).join(", ")}) — mohon tunggu, pelayan sedang menuju mejamu.
               </p>
             )}
@@ -1018,10 +1066,10 @@ function CustomerView({ data, token }: { data: CustomerState; token: string }) {
       </section>
 
       {/* Tabs */}
-      <div className="mt-4 flex gap-2">
-        <button onClick={() => setTab("menu")} aria-pressed={tab === "menu"} className={`rounded-full px-4 py-2 text-sm font-bold ${tab === "menu" ? "bg-[var(--accent-dark)] text-white" : "bg-white border border-[var(--border)]"}`}>{tr(lang, "menu")}</button>
-        <button onClick={() => setTab("pesanan")} aria-pressed={tab === "pesanan"} className={`rounded-full px-4 py-2 text-sm font-bold ${tab === "pesanan" ? "bg-[var(--accent-dark)] text-white" : "bg-white border border-[var(--border)]"}`}>
-          {tr(lang, "myOrders")} {myOrders.length > 0 && `(${myOrders.length})`}
+      <div className="sticky top-2 z-30 mt-4 flex gap-1 rounded-full bg-[var(--cust-paper)]/90 p-1 shadow-[0_8px_20px_-10px_rgba(124,45,18,0.4)] ring-1 ring-[var(--cust-line)] backdrop-blur">
+        <button onClick={() => setTab("menu")} aria-pressed={tab === "menu"} className={`flex-1 rounded-full px-4 py-2 text-sm font-bold ${tab === "menu" ? "bg-[#7c2d12] text-amber-50" : "text-[var(--cust-dim)]"}`}>🍛 {tr(lang, "menu")}</button>
+        <button onClick={() => setTab("pesanan")} aria-pressed={tab === "pesanan"} className={`flex-1 rounded-full px-4 py-2 text-sm font-bold ${tab === "pesanan" ? "bg-[#7c2d12] text-amber-50" : "text-[var(--cust-dim)]"}`}>
+          🧾 {tr(lang, "myOrders")} {myOrders.length > 0 && `(${myOrders.length})`}
         </button>
       </div>
 
@@ -1029,40 +1077,64 @@ function CustomerView({ data, token }: { data: CustomerState; token: string }) {
         <>
           <div className="mt-3 flex gap-2">
             <label className="sr-only" htmlFor="search-menu">Cari menu</label>
-            <input id="search-menu" className={inputCls} placeholder={tr(lang, "searchMenu")} value={query} onChange={(e) => setQuery(e.target.value)} />
+            <input id="search-menu" className={inputCust} placeholder={tr(lang, "searchMenu")} value={query} onChange={(e) => setQuery(e.target.value)} />
           </div>
-          <div className="mt-3 flex flex-wrap gap-2" role="tablist" aria-label="Kategori menu">
-            <button onClick={() => setCat("semua")} aria-pressed={cat === "semua"} className={`rounded-full px-3 py-1.5 text-[13px] font-bold ${cat === "semua" ? "bg-[var(--accent)] text-white" : "bg-white border border-[var(--border)]"}`}>{tr(lang, "all")}</button>
+          <div className="cust-scroll-x -mx-1 mt-3 flex gap-2 overflow-x-auto px-1 pb-1" role="tablist" aria-label="Kategori menu">
+            <button onClick={() => setCat("semua")} aria-pressed={cat === "semua"} className={`whitespace-nowrap rounded-full px-3.5 py-1.5 text-[13px] font-bold ${cat === "semua" ? "bg-[var(--cust-chili)] text-white shadow" : "bg-[var(--cust-paper)] text-[var(--cust-ink)] ring-1 ring-[var(--cust-line)]"}`}>🍽️ {tr(lang, "all")}</button>
             {Object.entries(TAG_META).map(([k, m]) => (
-              <button key={k} onClick={() => setTagFilter(tagFilter === k ? "semua" : k)} aria-pressed={tagFilter === k} className={`rounded-full px-3 py-1.5 text-[13px] font-bold ${tagFilter === k ? "bg-[var(--accent-dark)] text-white" : "bg-white border border-[var(--border)]"}`}>{m.icon} {lang === "en" ? m.en : m.id}</button>
+              <button key={k} onClick={() => setTagFilter(tagFilter === k ? "semua" : k)} aria-pressed={tagFilter === k} className={`whitespace-nowrap rounded-full px-3.5 py-1.5 text-[13px] font-bold ${tagFilter === k ? "bg-[#7c2d12] text-amber-50 shadow" : "bg-[var(--cust-paper)] text-[var(--cust-ink)] ring-1 ring-[var(--cust-line)]"}`}>{m.icon} {lang === "en" ? m.en : m.id}</button>
             ))}
             {data.categories.map((c) => (
-              <button key={c.id} onClick={() => setCat(c.id)} aria-pressed={cat === c.id} className={`rounded-full px-3 py-1.5 text-[13px] font-bold ${cat === c.id ? "bg-[var(--accent)] text-white" : "bg-white border border-[var(--border)]"}`}>{c.name}</button>
+              <button key={c.id} onClick={() => setCat(c.id)} aria-pressed={cat === c.id} className={`whitespace-nowrap rounded-full px-3.5 py-1.5 text-[13px] font-bold ${cat === c.id ? "bg-[var(--cust-chili)] text-white shadow" : "bg-[var(--cust-paper)] text-[var(--cust-ink)] ring-1 ring-[var(--cust-line)]"}`}>{c.name}</button>
             ))}
           </div>
+          {popular.length > 0 && cat === "semua" && tagFilter === "semua" && !query && (
+            <section aria-label={tr(lang, "popularTitle")} className="mt-4">
+              <h3 className="font-display text-lg font-bold text-[var(--cust-ink)]">{tr(lang, "popularTitle")}</h3>
+              <div className="cust-scroll-x -mx-1 mt-2 flex gap-2.5 overflow-x-auto px-1 pb-1">
+                {popular.map((p) => (
+                  <button key={p.id} onClick={() => setDetail(p)} className="cust-card flex w-60 shrink-0 items-center gap-3 rounded-3xl p-2.5 text-left" aria-label={`Lihat detail ${p.name}`}>
+                    <ProductImg p={p} className="h-14 w-14 shrink-0 rounded-2xl object-cover" />
+                    <span className="min-w-0">
+                      <span className="block truncate text-sm font-bold text-[var(--cust-ink)]">{p.name}</span>
+                      <span className="mt-0.5 block"><TagBadges p={p} lang={lang} /></span>
+                      <span className="tnum mt-0.5 block text-sm font-extrabold text-[var(--cust-chili)]">{rp(p.price)}</span>
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </section>
+          )}
 
           {filtered.length === 0 ? (
-            <p className="py-14 text-center text-sm text-[var(--dim)]">{tr(lang, "noMenu")}</p>
+            <p className="py-14 text-center text-sm text-[var(--cust-dim)]">{tr(lang, "noMenu")}</p>
           ) : (
-            <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
-              {filtered.map((p) => (
-                <article key={p.id} className="overflow-hidden rounded-2xl border border-[var(--border)] bg-white">
+            <>
+              <h3 className="font-display mt-4 text-lg font-bold text-[var(--cust-ink)]">{tr(lang, "allMenu")}</h3>
+              <div className="mt-3 grid grid-cols-1 gap-3.5 min-[420px]:grid-cols-2 lg:grid-cols-3">
+              {filtered.map((p, i) => (
+                <article key={p.id} style={{ animationDelay: `${Math.min(i, 8) * 50}ms` }} className="cust-card cust-rise overflow-hidden rounded-[1.4rem]">
                   <button className="block w-full text-left" onClick={() => setDetail(p)} aria-label={`Lihat detail ${p.name}`}>
                     <div className="relative">
-                      <ProductImg p={p} className="h-28 w-full object-cover" />
-                      <span className="absolute right-2 top-2 rounded-full bg-black/55 px-2 py-0.5 text-[11px] font-bold text-white" aria-hidden>🔍</span>
-                      {!p.isAvailable && <span className="absolute inset-0 flex items-center justify-center bg-black/50 text-sm font-bold text-white">{tr(lang, "soldOut")}</span>}
+                      <ProductImg p={p} className="h-36 w-full object-cover" />
+                      <div className="absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-[#431407]/55 to-transparent" aria-hidden />
+                      <span className="absolute bottom-2 left-2.5 text-[10px] font-bold italic text-amber-50/95">✒️ {tr(lang, "recipeFrom")}</span>
+                      <span className="absolute right-2 top-2 rounded-full bg-[#431407]/60 px-2 py-0.5 text-[11px] font-bold text-amber-50" aria-hidden>🔍</span>
+                      {!p.isAvailable && <span className="absolute inset-0 flex items-center justify-center bg-[#431407]/55 text-sm font-bold text-white">{tr(lang, "soldOut")}</span>}
                     </div>
-                    <div className="p-3">
-                      <h3 className="text-sm font-bold leading-snug">{p.name}</h3>
-                      <span className="mt-1 block"><TagBadges p={p} lang={lang} /></span>
-                      <p className="mt-0.5 line-clamp-2 text-xs text-[var(--dim)]">{p.description}</p>
-                      <p className="mt-1.5 text-sm font-extrabold text-[var(--accent)]">{rp(p.price)}</p>
+                    <div className="p-3.5 pb-2">
+                      <div className="flex items-start justify-between gap-2">
+                        <h3 className="font-display text-[16px] font-bold leading-snug text-[var(--cust-ink)]">{p.name}</h3>
+                        {p.soldCount > 0 && <span className="whitespace-nowrap rounded-full bg-orange-100 px-2 py-0.5 text-[10px] font-extrabold text-[#9a3412]">🔥 {p.soldCount}×</span>}
+                      </div>
+                      <span className="mt-1.5 block"><TagBadges p={p} lang={lang} /></span>
+                      <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-[var(--cust-dim)]">{p.description}</p>
                     </div>
                   </button>
-                  <div className="px-3 pb-3">
+                  <div className="flex items-center justify-between gap-2 px-3.5 pb-3.5">
+                    <p className="tnum font-display text-[17px] font-black text-[var(--cust-chili)]">{rp(p.price)}</p>
                     <button
-                      className={`${btnGreen} w-full !py-1.5 text-[13px]`}
+                      className={`${btnCust} !px-4 !py-1.5 text-[13px]`}
                       disabled={!p.isAvailable || !s.isOpen}
                       onClick={() => setDetail(p)}
                     >
@@ -1071,7 +1143,8 @@ function CustomerView({ data, token }: { data: CustomerState; token: string }) {
                   </div>
                 </article>
               ))}
-            </div>
+              </div>
+            </>
           )}
         </>
       )}
@@ -1079,10 +1152,10 @@ function CustomerView({ data, token }: { data: CustomerState; token: string }) {
       {tab === "pesanan" && (
         <div className="mt-4 flex flex-col gap-3">
           {myOrders.length === 0 ? (
-            <div className="rounded-3xl border border-dashed border-[var(--border)] bg-white py-14 text-center">
+            <div className="rounded-[1.75rem] border-2 border-dashed border-[var(--cust-line)] bg-[var(--cust-paper)] py-14 text-center">
               <p className="text-4xl" aria-hidden>🧾</p>
-              <p className="mt-2 font-semibold">{tr(lang, "noOrders")}</p>
-              <p className="text-sm text-[var(--dim)]">{tr(lang, "noOrdersNote")}</p>
+              <p className="font-display mt-2 text-lg font-bold text-[var(--cust-ink)]">{tr(lang, "noOrders")}</p>
+              <p className="text-sm text-[var(--cust-dim)]">{tr(lang, "noOrdersNote")}</p>
             </div>
           ) : (
             myOrders.map((o) => (
@@ -1095,8 +1168,9 @@ function CustomerView({ data, token }: { data: CustomerState; token: string }) {
       {/* Cart bar */}
       {cart.length > 0 && t && (
         <button
+          key={cartCount}
           onClick={() => setCartOpen(true)}
-          className="fixed bottom-4 left-1/2 z-40 flex w-[calc(100%-2rem)] max-w-3xl -translate-x-1/2 items-center justify-between rounded-2xl bg-[var(--accent)] px-5 py-3.5 font-bold text-white shadow-xl"
+          className="cust-pop fixed bottom-4 left-1/2 z-40 flex w-[calc(100%-2rem)] max-w-3xl -translate-x-1/2 items-center justify-between rounded-full bg-[linear-gradient(180deg,#ea580c,#c2410c)] px-5 py-3.5 font-bold text-white shadow-[0_16px_32px_-12px_rgba(194,65,12,0.65)] ring-1 ring-amber-300/50"
           aria-label={`Lihat keranjang, ${cartCount} item, total ${rp(t.total)}`}
         >
           <span>🛒 {cartCount} {tr(lang, "items")}</span>
@@ -1146,6 +1220,7 @@ function CustomerView({ data, token }: { data: CustomerState; token: string }) {
         <PaymentModal
           order={payOrder}
           settings={s}
+          cust
           onClose={() => setPayOrder(null)}
           onPay={(method, cash) =>
             pay.mutate(
@@ -1173,7 +1248,7 @@ function ReviewModal({ order, lang, busy, onClose, onSubmit }: { order: Order; l
   const [comment, setComment] = useState("");
   const en = lang === "en";
   return (
-    <Modal title={en ? `Review #${order.code}` : `Ulasan #${order.code}`} onClose={onClose}>
+    <Modal title={en ? `Review #${order.code}` : `Ulasan #${order.code}`} onClose={onClose} cust>
       <p className="text-center text-sm text-[var(--dim)]">{en ? "How was your meal? Tap the stars:" : "Gimana makanannya? Ketuk bintangnya:"}</p>
       <div className="mt-2 flex justify-center gap-1" role="radiogroup" aria-label="Rating">
         {[1, 2, 3, 4, 5].map((n) => (
@@ -1182,8 +1257,8 @@ function ReviewModal({ order, lang, busy, onClose, onSubmit }: { order: Order; l
       </div>
       <p className="mt-1 text-center text-sm font-bold">{["", en ? "Poor" : "Kurang", en ? "Fair" : "Biasa", en ? "Good" : "Lumayan", en ? "Great" : "Enak", en ? "Excellent!" : "Mantap!"][rating]}</p>
       <label className="mt-3 block text-sm font-bold" htmlFor="review-comment">{en ? "Comment (optional)" : "Komentar (opsional)"}</label>
-      <textarea id="review-comment" className={`${inputCls} mt-1`} rows={3} maxLength={500} placeholder={en ? "Tasty food, friendly waiter…" : "Makanannya enak, pelayannya ramah…"} value={comment} onChange={(e) => setComment(e.target.value)} />
-      <button className={`${btnGreen} mt-3 w-full !py-3`} disabled={busy} onClick={() => onSubmit(rating, comment)}>{busy ? (en ? "Sending…" : "Mengirim…") : (en ? "Send Review ⭐" : "Kirim Ulasan ⭐")}</button>
+      <textarea id="review-comment" className={`${inputCust} !rounded-3xl mt-1`} rows={3} maxLength={500} placeholder={en ? "Tasty food, friendly waiter…" : "Makanannya enak, pelayannya ramah…"} value={comment} onChange={(e) => setComment(e.target.value)} />
+      <button className={`${btnCust} mt-3 w-full !py-3`} disabled={busy} onClick={() => onSubmit(rating, comment)}>{busy ? (en ? "Sending…" : "Mengirim…") : (en ? "Send Review ⭐" : "Kirim Ulasan ⭐")}</button>
     </Modal>
   );
 }
@@ -1211,20 +1286,20 @@ function ProductDetailModal({
     (v?.priceDelta ?? 0) +
     product.addons.filter((a) => addons.includes(a.name)).reduce((s, a) => s + a.price, 0);
   return (
-    <Modal title={product.name} onClose={onClose}>
+    <Modal title={product.name} onClose={onClose} cust>
       <button className="relative block w-full" onClick={onZoom} aria-label={lang === "en" ? `Enlarge photo of ${product.name}` : `Perbesar foto ${product.name}`}>
         <ProductImg p={product} className="h-52 w-full rounded-2xl object-cover" />
-        <span className="absolute bottom-2 right-2 rounded-full bg-black/55 px-2.5 py-1 text-[11px] font-bold text-white">🔍 {lang === "en" ? "Tap to zoom" : "Ketuk untuk zoom"}</span>
+        <span className="absolute bottom-2 right-2 rounded-full bg-[#431407]/65 px-2.5 py-1 text-[11px] font-bold text-amber-50">🔍 {lang === "en" ? "Tap to zoom" : "Ketuk untuk zoom"}</span>
       </button>
       <span className="mt-3 block"><TagBadges p={product} lang={lang} /></span>
-      <p className="mt-2 text-sm text-[var(--dim)]">{product.description}</p>
-      <p className="mt-1 text-xl font-extrabold text-[var(--accent)]">{rp(product.price)}</p>
+      <p className="mt-2 text-sm italic leading-relaxed text-[var(--cust-dim)]">{product.description}</p>
+      <p className="tnum font-display mt-1 text-2xl font-black text-[var(--cust-chili)]">{rp(product.price)}</p>
       {product.variants.length > 0 && (
         <fieldset className="mt-4">
           <legend className="text-sm font-bold">Pilihan Variasi</legend>
           <div className="mt-2 flex flex-col gap-1.5">
             {product.variants.map((x) => (
-              <label key={x.name} className="flex cursor-pointer items-center gap-2 rounded-xl border border-[var(--border)] px-3 py-2 text-sm">
+              <label key={x.name} className="flex cursor-pointer items-center gap-2 rounded-2xl border border-[var(--cust-line)] bg-white/60 px-3 py-2 text-sm">
                 <input type="radio" name="variant" checked={variant === x.name} onChange={() => setVariant(x.name)} />
                 <span className="flex-1">{x.name}</span>
                 <span className="tnum text-[var(--dim)]">{x.priceDelta ? `+${rp(x.priceDelta)}` : "Termasuk"}</span>
@@ -1238,7 +1313,7 @@ function ProductDetailModal({
           <legend className="text-sm font-bold">Pilihan Tambahan</legend>
           <div className="mt-2 flex flex-col gap-1.5">
             {product.addons.map((a) => (
-              <label key={a.name} className="flex cursor-pointer items-center gap-2 rounded-xl border border-[var(--border)] px-3 py-2 text-sm">
+              <label key={a.name} className="flex cursor-pointer items-center gap-2 rounded-2xl border border-[var(--cust-line)] bg-white/60 px-3 py-2 text-sm">
                 <input
                   type="checkbox"
                   checked={addons.includes(a.name)}
@@ -1258,21 +1333,21 @@ function ProductDetailModal({
             const label = lang === "en" ? c.en : c.id;
             const active = note.split(", ").includes(c.id);
             return (
-              <button key={c.id} type="button" aria-pressed={active} onClick={() => setNote((prev) => { const parts = prev.split(", ").filter(Boolean); return parts.includes(c.id) ? parts.filter((x) => x !== c.id).join(", ") : [...parts, c.id].join(", "); })} className={`rounded-full px-3 py-1.5 text-[12px] font-bold ${active ? "bg-[var(--accent)] text-white" : "bg-white border border-[var(--border)]"}`}>{label}</button>
+              <button key={c.id} type="button" aria-pressed={active} onClick={() => setNote((prev) => { const parts = prev.split(", ").filter(Boolean); return parts.includes(c.id) ? parts.filter((x) => x !== c.id).join(", ") : [...parts, c.id].join(", "); })} className={`rounded-full px-3 py-1.5 text-[12px] font-bold ${active ? "bg-[var(--cust-chili)] text-white" : "bg-[var(--cust-paper)] border border-[var(--cust-line)] text-[var(--cust-ink)]"}`}>{label}</button>
             );
           })}
         </div>
       </fieldset>
       <label className="mt-4 block text-sm font-bold" htmlFor="item-note">{lang === "en" ? "Special Note" : "Catatan Khusus"}</label>
-      <input id="item-note" {...FIELDS.createOrder.items.note} className={`${inputCls} mt-1`} placeholder={lang === "en" ? "Example: no onion, sauce on the side" : "Contoh: tanpa bawang, kuah dipisah"} value={note} onChange={(e) => setNote(e.target.value)} />
+      <input id="item-note" {...FIELDS.createOrder.items.note} className={`${inputCust} mt-1`} placeholder={lang === "en" ? "Example: no onion, sauce on the side" : "Contoh: tanpa bawang, kuah dipisah"} value={note} onChange={(e) => setNote(e.target.value)} />
       <div className="mt-4 flex items-center gap-3">
         <div className="flex items-center gap-2">
-          <button aria-label="Kurangi jumlah" className="h-9 w-9 rounded-full bg-[var(--surface-alt)] text-lg font-bold" onClick={() => setQty((q) => Math.max(1, q - 1))}>−</button>
+          <button aria-label="Kurangi jumlah" className="h-9 w-9 rounded-full bg-orange-100 text-lg font-bold text-[var(--cust-chili-dark)]" onClick={() => setQty((q) => Math.max(1, q - 1))}>−</button>
           <span className="tnum w-6 text-center font-bold" aria-label="Jumlah">{qty}</span>
-          <button aria-label="Tambah jumlah" className="h-9 w-9 rounded-full bg-[var(--surface-alt)] text-lg font-bold" onClick={() => setQty((q) => Math.min(99, q + 1))}>+</button>
+          <button aria-label="Tambah jumlah" className="h-9 w-9 rounded-full bg-orange-100 text-lg font-bold text-[var(--cust-chili-dark)]" onClick={() => setQty((q) => Math.min(99, q + 1))}>+</button>
         </div>
         <button
-          className={`${btnGreen} flex-1`}
+          className={`${btnCust} flex-1 !py-2.5`}
           onClick={() =>
             onAdd({
               key: `${product.id}|${variant}|${addons.slice().sort().join(",")}|${note}`,
@@ -1318,14 +1393,14 @@ function CartModal({
 }) {
   const [note, setNote] = useState("");
   return (
-    <Modal title="Keranjang" onClose={onClose}>
+    <Modal title="Keranjang" onClose={onClose} cust>
       {lines.length === 0 ? (
-        <p className="py-8 text-center text-sm text-[var(--dim)]">Keranjang kosong.</p>
+        <p className="py-8 text-center text-sm text-[var(--cust-dim)]">Keranjang kosong.</p>
       ) : (
         <>
           <div className="flex flex-col gap-3">
             {lines.map((l) => (
-              <div key={l.key} className="flex items-start gap-3 rounded-2xl border border-[var(--border)] p-3">
+              <div key={l.key} className="flex items-start gap-3 rounded-3xl border border-[var(--cust-line)] bg-white/70 p-3">
                 <div className="flex-1">
                   <p className="text-sm font-bold">{l.name}</p>
                   <p className="text-xs text-[var(--dim)]">
@@ -1336,9 +1411,9 @@ function CartModal({
                   {l.note && <p className="text-xs italic text-[var(--dim)]">“{l.note}”</p>}
                 </div>
                 <div className="flex items-center gap-1.5">
-                  <button aria-label={`Kurangi ${l.name}`} className="h-8 w-8 rounded-full bg-[var(--surface-alt)] font-bold" onClick={() => setLines(lines.map((x) => (x.key === l.key ? { ...x, qty: x.qty - 1 } : x)).filter((x) => x.qty > 0))}>−</button>
+                  <button aria-label={`Kurangi ${l.name}`} className="h-8 w-8 rounded-full bg-orange-100 font-bold text-[var(--cust-chili-dark)]" onClick={() => setLines(lines.map((x) => (x.key === l.key ? { ...x, qty: x.qty - 1 } : x)).filter((x) => x.qty > 0))}>−</button>
                   <span className="tnum w-5 text-center text-sm font-bold">{l.qty}</span>
-                  <button aria-label={`Tambah ${l.name}`} className="h-8 w-8 rounded-full bg-[var(--surface-alt)] font-bold" onClick={() => setLines(lines.map((x) => (x.key === l.key ? { ...x, qty: Math.min(99, x.qty + 1) } : x)))}>+</button>
+                  <button aria-label={`Tambah ${l.name}`} className="h-8 w-8 rounded-full bg-orange-100 font-bold text-[var(--cust-chili-dark)]" onClick={() => setLines(lines.map((x) => (x.key === l.key ? { ...x, qty: Math.min(99, x.qty + 1) } : x)))}>+</button>
                 </div>
                 <p className="tnum w-20 text-right text-sm font-bold">{rp(l.unitPrice * l.qty)}</p>
                 <button aria-label={`Hapus ${l.name}`} className="text-red-500" onClick={() => setLines(lines.filter((x) => x.key !== l.key))}>🗑️</button>
@@ -1346,17 +1421,17 @@ function CartModal({
             ))}
           </div>
           <label className="mt-4 block text-sm font-bold" htmlFor="order-note">Catatan Pesanan</label>
-          <input id="order-note" {...FIELDS.createOrder.note} className={`${inputCls} mt-1`} placeholder="Contoh: semua tidak pedas" value={note} onChange={(e) => setNote(e.target.value)} />
+          <input id="order-note" {...FIELDS.createOrder.note} className={`${inputCust} mt-1`} placeholder="Contoh: semua tidak pedas" value={note} onChange={(e) => setNote(e.target.value)} />
           {extra}
-          <dl className="mt-4 space-y-1 border-t border-dashed border-[var(--border)] pt-3 text-sm">
-            <div className="flex justify-between"><dt className="text-[var(--dim)]">Subtotal</dt><dd className="tnum">{rp(t.subtotal)}</dd></div>
+          <dl className="mt-4 space-y-1 border-t border-dashed border-[var(--cust-line)] pt-3 text-sm">
+            <div className="flex justify-between"><dt className="text-[var(--cust-dim)]">Subtotal</dt><dd className="tnum">{rp(t.subtotal)}</dd></div>
             {t.discount > 0 && <div className="flex justify-between text-green-700"><dt>Diskon</dt><dd className="tnum">−{rp(t.discount)}</dd></div>}
-            <div className="flex justify-between"><dt className="text-[var(--dim)]">Pajak ({taxPct}%)</dt><dd className="tnum">{rp(t.tax)}</dd></div>
-            <div className="flex justify-between"><dt className="text-[var(--dim)]">Service Charge ({servicePct}%)</dt><dd className="tnum">{rp(t.service)}</dd></div>
-            <div className="flex justify-between border-t border-[var(--border)] pt-2 text-base font-extrabold"><dt>Total</dt><dd className="tnum">{rp(t.total)}</dd></div>
+            <div className="flex justify-between"><dt className="text-[var(--cust-dim)]">Pajak ({taxPct}%)</dt><dd className="tnum">{rp(t.tax)}</dd></div>
+            <div className="flex justify-between"><dt className="text-[var(--cust-dim)]">Service Charge ({servicePct}%)</dt><dd className="tnum">{rp(t.service)}</dd></div>
+            <div className="flex justify-between border-t border-[var(--cust-line)] pt-2 font-display text-lg font-black text-[var(--cust-ink)]"><dt>Total</dt><dd className="tnum">{rp(t.total)}</dd></div>
           </dl>
-          <p className="mt-2 text-[11px] text-[var(--dim)]">Total final dihitung ulang &amp; divalidasi server dari katalog saat pesanan dibuat.</p>
-          <button className={`${btnGreen} mt-3 w-full !py-3`} disabled={busy} onClick={() => onCheckout(note)}>
+          <p className="mt-2 text-[11px] text-[var(--cust-dim)]">Total final dihitung ulang &amp; divalidasi server dari katalog saat pesanan dibuat.</p>
+          <button className={`${btnCust} mt-3 w-full !py-3`} disabled={busy} onClick={() => onCheckout(note)}>
             {busy ? "Memproses…" : checkoutLabel}
           </button>
         </>
@@ -1369,18 +1444,18 @@ const TRACK_STEPS = ["pending", "confirmed", "preparing", "ready", "delivering",
 function OrderCard({ order, onPay, showPay, lang = "id", reviewed, onReview }: { order: Order; onPay?: () => void; showPay?: boolean; lang?: Lang; reviewed?: boolean; onReview?: () => void }) {
   const stepIdx = TRACK_STEPS.indexOf(order.status);
   return (
-    <article className="rounded-3xl border border-[var(--border)] bg-white p-4">
+    <article className="cust-card rounded-[1.75rem] p-4 sm:p-5">
       <div className="flex flex-wrap items-center gap-2">
-        <p className="font-extrabold">#{order.code}</p>
+        <p className="font-display text-lg font-bold text-[var(--cust-ink)]">#{order.code}</p>
         <Chip status={order.status} />
         <PayChip status={order.paymentStatus} />
-        <span className="ml-auto text-xs text-[var(--dim)]">{order.tableLabel} • {jam(order.createdAt)} • {tgl(order.createdAt)}</span>
+        <span className="ml-auto text-xs text-[var(--cust-dim)]">{order.tableLabel} • {jam(order.createdAt)} • {tgl(order.createdAt)}</span>
       </div>
       <ul className="mt-2 space-y-0.5 text-sm">
         {order.items.map((i) => (
           <li key={i.id} className="flex justify-between gap-2">
             <span>{i.productName} ×{i.qty}{i.variantName ? ` (${i.variantName})` : ""}{i.addons.length > 0 ? ` + ${i.addons.map((a) => a.name).join(", ")}` : ""}</span>
-            <span className="tnum text-[var(--dim)]">{rp(i.lineTotal)}</span>
+            <span className="tnum text-[var(--cust-dim)]">{rp(i.lineTotal)}</span>
           </li>
         ))}
       </ul>
@@ -1389,8 +1464,8 @@ function OrderCard({ order, onPay, showPay, lang = "id", reviewed, onReview }: {
           + jam dibuat; langkah rinci ada di garis kemajuan di bawah. Data
           menyegarkan otomatis tiap 4 detik dari server. */}
       {order.status !== "cancelled" && (
-        <p className="mt-2 rounded-xl bg-[var(--accent-soft)] px-3 py-2 text-sm font-bold text-[var(--accent-dark)]" role="status">
-          📍 {tr(lang, `status_${order.status}`)} <span className="font-semibold text-[var(--dim)]">• {jam(order.createdAt)}</span>
+        <p className="mt-2 rounded-2xl bg-[var(--cust-leaf-soft)] px-3 py-2 text-sm font-bold text-[#3f6212] ring-1 ring-lime-200" role="status">
+          📍 {tr(lang, `status_${order.status}`)} <span className="font-semibold text-[var(--cust-dim)]">• {jam(order.createdAt)}</span>
         </p>
       )}
       {order.status === "cancelled" && <p className="mt-1 text-xs font-semibold text-red-600">Dibatalkan: {order.cancelReason}</p>}
@@ -1398,30 +1473,30 @@ function OrderCard({ order, onPay, showPay, lang = "id", reviewed, onReview }: {
         <ol className="mt-3 flex items-center gap-1" aria-label="Kemajuan pesanan">
           {TRACK_STEPS.map((st, i) => (
             <li key={st} className="flex flex-1 items-center gap-1">
-              <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px] font-bold ${i <= stepIdx ? "bg-[var(--accent)] text-white" : "bg-stone-200 text-stone-500"}`}>
+              <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px] font-bold ${i <= stepIdx ? "bg-[#65a30d] text-white" : "bg-[#f3e3c3] text-[var(--cust-dim)]"}`}>
                 {i < stepIdx || order.status === "completed" ? "✓" : i + 1}
               </span>
-              {i < TRACK_STEPS.length - 1 && <span className={`h-0.5 flex-1 ${i < stepIdx ? "bg-[var(--accent)]" : "bg-stone-200"}`} />}
+              {i < TRACK_STEPS.length - 1 && <span className={`h-0.5 flex-1 ${i < stepIdx ? "bg-[#65a30d]" : "bg-[#ecd9bd]"}`} />}
             </li>
           ))}
         </ol>
       )}
-      <div className="mt-2 flex items-center justify-between border-t border-dashed border-[var(--border)] pt-2">
-        <span className="text-sm text-[var(--dim)]">Total</span>
-        <span className="tnum font-extrabold">{rp(order.total)}</span>
+      <div className="mt-2 flex items-center justify-between border-t border-dashed border-[var(--cust-line)] pt-2">
+        <span className="text-sm text-[var(--cust-dim)]">Total</span>
+        <span className="tnum font-display text-lg font-black text-[var(--cust-chili)]">{rp(order.total)}</span>
       </div>
       {showPay && order.paymentStatus === "unpaid" && order.status !== "cancelled" && (
-        <button className={`${btnGreen} mt-2 w-full`} onClick={onPay}>{tr(lang, "payNow")}</button>
+        <button className={`${btnCust} mt-2 w-full !py-2.5`} onClick={onPay}>{tr(lang, "payNow")}</button>
       )}
       {order.paymentStatus === "paid" && (
-        <p className="mt-2 rounded-xl bg-[var(--accent-soft)] px-3 py-2 text-center text-sm font-bold text-[var(--accent-dark)]">
+        <p className="mt-2 rounded-2xl bg-[var(--cust-leaf-soft)] px-3 py-2 text-center text-sm font-bold text-[#3f6212] ring-1 ring-lime-200">
           {tr(lang, "paidOk")}{order.paymentMethod ? ` ${tr(lang, "via")} ${order.paymentMethod.toUpperCase()}` : ""}
         </p>
       )}
       {showPay && order.paymentStatus === "paid" && order.status !== "cancelled" && (reviewed ? (
         <p className="mt-2 text-center text-sm font-bold text-amber-600">{tr(lang, "reviewed")}</p>
       ) : onReview ? (
-        <button className="mt-2 w-full rounded-xl bg-amber-400 px-4 py-2 text-sm font-extrabold text-amber-950" onClick={onReview}>{tr(lang, "giveReview")}</button>
+        <button className="mt-2 w-full rounded-full bg-amber-400 px-4 py-2 text-sm font-extrabold text-amber-950 shadow" onClick={onReview}>{tr(lang, "giveReview")}</button>
       ) : null)}
     </article>
   );
@@ -1433,23 +1508,27 @@ function PaymentModal({
   onClose,
   onPay,
   busy,
+  cust,
 }: {
   order: Order;
   settings: NonNullable<State["settings"]>;
   onClose: () => void;
   onPay: (method: "tunai" | "qris", cashReceived?: number) => void;
   busy: boolean;
+  /* cust = tema Rasa Nusantara (v1.5.0) — hanya dari halaman pelanggan;
+     Kasir memanggil tanpa prop ini dan tampilannya tidak berubah. */
+  cust?: boolean;
 }) {
   const [method, setMethod] = useState<"qris" | "tunai">("qris");
   const [cash, setCash] = useState("");
   const cashNum = Number(cash) || 0;
   return (
-    <Modal title="Pembayaran" onClose={onClose}>
-      <p className="text-center text-sm text-[var(--dim)]">Total Tagihan • #{order.code}</p>
-      <p className="tnum text-center text-3xl font-extrabold">{rp(order.total)}</p>
+    <Modal title="Pembayaran" onClose={onClose} cust={cust}>
+      <p className={`text-center text-sm ${cust ? "text-[var(--cust-dim)]" : "text-[var(--dim)]"}`}>Total Tagihan • #{order.code}</p>
+      <p className={`tnum text-center text-3xl font-extrabold ${cust ? "font-display text-[var(--cust-chili)]" : ""}`}>{rp(order.total)}</p>
       <div className="mt-4 flex gap-2">
-        <button onClick={() => setMethod("qris")} disabled={!settings.qrisEnabled} aria-pressed={method === "qris"} className={`flex-1 rounded-xl px-3 py-2 text-sm font-bold ${method === "qris" ? "bg-[var(--accent-dark)] text-white" : "bg-[var(--surface-alt)]"} disabled:opacity-40`}>QRIS</button>
-        <button onClick={() => setMethod("tunai")} disabled={!settings.cashEnabled} aria-pressed={method === "tunai"} className={`flex-1 rounded-xl px-3 py-2 text-sm font-bold ${method === "tunai" ? "bg-[var(--accent-dark)] text-white" : "bg-[var(--surface-alt)]"} disabled:opacity-40`}>Tunai</button>
+        <button onClick={() => setMethod("qris")} disabled={!settings.qrisEnabled} aria-pressed={method === "qris"} className={`flex-1 rounded-full px-3 py-2 text-sm font-bold ${method === "qris" ? (cust ? "bg-[#7c2d12] text-white" : "bg-[var(--accent-dark)] text-white") : (cust ? "bg-orange-50 text-[var(--cust-ink)]" : "bg-[var(--surface-alt)]")} disabled:opacity-40`}>QRIS</button>
+        <button onClick={() => setMethod("tunai")} disabled={!settings.cashEnabled} aria-pressed={method === "tunai"} className={`flex-1 rounded-full px-3 py-2 text-sm font-bold ${method === "tunai" ? (cust ? "bg-[#7c2d12] text-white" : "bg-[var(--accent-dark)] text-white") : (cust ? "bg-orange-50 text-[var(--cust-ink)]" : "bg-[var(--surface-alt)]")} disabled:opacity-40`}>Tunai</button>
       </div>
       {method === "qris" ? (
         <div className="mt-4 text-center">
@@ -1459,7 +1538,7 @@ function PaymentModal({
           <div className="mt-3 rounded-xl bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-800">
             Mode sandbox: belum terhubung ke gateway live (Midtrans/Xendit). Tombol di bawah mensimulasikan konfirmasi pembayaran yang terverifikasi server.
           </div>
-          <button className={`${btnGreen} mt-3 w-full !py-3`} disabled={busy} onClick={() => onPay("qris")}>
+          <button className={`${cust ? btnCust : btnGreen} mt-3 w-full !py-3`} disabled={busy} onClick={() => onPay("qris")}>
             {busy ? "Memverifikasi…" : "Simulasikan Pembayaran QRIS Berhasil"}
           </button>
         </div>
@@ -1475,7 +1554,7 @@ function PaymentModal({
           </div>
           {cashNum >= order.total && <p className="tnum mt-2 text-sm font-bold text-[var(--accent)]">Kembalian: {rp(cashNum - order.total)}</p>}
           {cashNum > 0 && cashNum < order.total && <p className="mt-2 text-sm font-semibold text-red-600">Kurang {rp(order.total - cashNum)}</p>}
-          <button className={`${btnGreen} mt-3 w-full !py-3`} disabled={busy || cashNum < order.total} onClick={() => onPay("tunai", cashNum)}>
+          <button className={`${cust ? btnCust : btnGreen} mt-3 w-full !py-3`} disabled={busy || cashNum < order.total} onClick={() => onPay("tunai", cashNum)}>
             {busy ? "Memproses…" : "Konfirmasi Pembayaran Tunai"}
           </button>
         </div>

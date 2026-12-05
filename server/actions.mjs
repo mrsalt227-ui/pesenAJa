@@ -11,6 +11,9 @@
 // + label menu (tags: pedas/best-seller/vegetarian/dll), + submitReview
 // (rating & ulasan pelanggan SETELAH pesanan lunas, 1 ulasan per pesanan,
 // token QR dicek di server).
+// v1.5.0: tema UI pelanggan "Rasa Nusantara" (murni tampilan di client) +
+// tagline & deskripsi seed bernuansa cerita resep keluarga — hanya
+// berlaku untuk database BARU; data live yang sudah ada tidak diubah.
 import { loadDb, saveDb, uid } from "./db.mjs";
 
 const settingsOut = (s) =>
@@ -261,7 +264,7 @@ export const Actions = {
     const now = Date.now();
     db.settings = {
       id: 1, restaurantName: "Restoran PesenAja",
-      tagline: "Pesan Lebih Mudah, Restoran Lebih Efisien",
+      tagline: "Rasa Nusantara — Resep Keluarga, Dimasak dengan Cinta",
       address: "Jl. Kuliner Nusantara No. 12, Jakarta",
       openTime: "08:00", closeTime: "22:00", isOpen: 1,
       taxPercent: 11, servicePercent: 5,
@@ -289,17 +292,17 @@ export const Actions = {
     const V = (name, priceDelta) => ({ name, priceDelta });
     const A = (name, price) => ({ name, price });
     db.products = [
-      P("nasi-goreng", "makanan", "Nasi Goreng Spesial", "Nasi goreng dengan telur, ayam, dan kerupuk", 35000, "nasi-goreng", 1, [V("Reguler", 0), V("Jumbo", 8000)], stdAddons, 21000, ["best-seller"]),
-      P("ayam-bakar", "makanan", "Ayam Bakar Madu", "Ayam bakar olesan madu dengan lalapan dan sambal", 42000, "ayam-bakar", 1, [V("Paha", 0), V("Dada", 2000)], [A("Nasi Putih", 5000), A("Sambal Extra", 2000)], 25000, ["best-seller"]),
-      P("mie-ayam", "makanan", "Mie Ayam", "Mie ayam bakso dengan pangsit goreng dan sawi", 30000, "mie-ayam", 0, [V("Biasa", 0), V("Komplit Bakso", 7000)], [A("Pangsit Goreng", 4000), A("Bakso Sapi", 6000)], 18000, []),
-      P("soto-ayam", "makanan", "Soto Ayam", "Soto ayam kuah kuning dengan suwiran ayam dan telur", 32000, "soto-ayam", 0, [V("Reguler", 0)], [A("Nasi Putih", 5000), A("Perkedel", 4000)], 19000, ["sehat"]),
-      P("rendang", "makanan", "Rendang Sapi", "Rendang sapi empuk kaya rempah khas Minang", 48000, "rendang", 1, [V("Reguler", 0)], [A("Nasi Putih", 5000)], 30000, ["best-seller"]),
-      P("ayam-geprek", "makanan", "Ayam Geprek", "Ayam crispy digeprek dengan sambal korek pedas", 28000, "ayam-geprek", 0, [V("Level 1", 0), V("Level 3", 0), V("Level 5", 0)], [A("Keju Mozzarella", 7000), A("Nasi Putih", 5000)], 16000, ["pedas"]),
-      P("capcay", "makanan", "Capcay", "Tumisan sayur segar dengan ayam dan bakso", 30000, "capcay", 0, [V("Kuah", 0), V("Goreng", 0)], [A("Nasi Putih", 5000)], 17000, ["vegetarian", "sehat"]),
-      P("nasi-putih", "makanan", "Nasi Putih Telur Dadar", "Nasi putih hangat dengan telur dadar sayur", 18000, "nasi-putih", 0, [V("Reguler", 0)], stdAddons, 10000, ["vegetarian"]),
-      P("es-teh", "minuman", "Es Teh Manis", "Teh manis dingin menyegarkan", 8000, "es-teh", 1, [V("Reguler", 0), V("Jumbo", 3000)], [], 4000, ["best-seller", "segar"]),
-      P("es-jeruk", "minuman", "Es Jeruk", "Jeruk peras asli dengan es batu", 10000, "es-jeruk", 0, [V("Reguler", 0), V("Jumbo", 4000)], [], 5000, ["segar"]),
-      P("pisang-goreng", "snack", "Pisang Goreng", "Pisang goreng crispy tabur wijen", 15000, "pisang-goreng", 0, [V("Original", 0), V("Keju Susu", 5000)], [], 8000, ["manis"]),
+      P("nasi-goreng", "makanan", "Nasi Goreng Spesial", "Resep keluarga sejak dulu — nasi goreng kampung dengan telur, ayam, dan kerupuk, dibumbui kecap manis & bawang goreng.", 35000, "nasi-goreng", 1, [V("Reguler", 0), V("Jumbo", 8000)], stdAddons, 21000, ["best-seller"]),
+      P("ayam-bakar", "makanan", "Ayam Bakar Madu", "Ayam bakar olesan madu dengan lalapan dan sambal — dibakar perlahan sampai harum, seperti bakar-bakar di halaman rumah.", 42000, "ayam-bakar", 1, [V("Paha", 0), V("Dada", 2000)], [A("Nasi Putih", 5000), A("Sambal Extra", 2000)], 25000, ["best-seller"]),
+      P("mie-ayam", "makanan", "Mie Ayam", "Mie ayam bakso dengan pangsit goreng dan sawi — racikan kaldu ayam kampung ala rumahan.", 30000, "mie-ayam", 0, [V("Biasa", 0), V("Komplit Bakso", 7000)], [A("Pangsit Goreng", 4000), A("Bakso Sapi", 6000)], 18000, []),
+      P("soto-ayam", "makanan", "Soto Ayam", "Soto ayam kuah kuning dengan suwiran ayam dan telur — kunyit & serai segar, menghangatkan seperti masakan ibu.", 32000, "soto-ayam", 0, [V("Reguler", 0)], [A("Nasi Putih", 5000), A("Perkedel", 4000)], 19000, ["sehat"]),
+      P("rendang", "makanan", "Rendang Sapi", "Rendang sapi empuk kaya rempah khas Minang — dimasak perlahan berjam-jam sampai bumbu meresap.", 48000, "rendang", 1, [V("Reguler", 0)], [A("Nasi Putih", 5000)], 30000, ["best-seller"]),
+      P("ayam-geprek", "makanan", "Ayam Geprek", "Ayam crispy digeprek dengan sambal korek pedas — sambalnya diulek dadakan setiap ada pesanan.", 28000, "ayam-geprek", 0, [V("Level 1", 0), V("Level 3", 0), V("Level 5", 0)], [A("Keju Mozzarella", 7000), A("Nasi Putih", 5000)], 16000, ["pedas"]),
+      P("capcay", "makanan", "Capcay", "Tumisan sayur segar dengan ayam dan bakso — sayurnya dipotong segar setiap hari.", 30000, "capcay", 0, [V("Kuah", 0), V("Goreng", 0)], [A("Nasi Putih", 5000)], 17000, ["vegetarian", "sehat"]),
+      P("nasi-putih", "makanan", "Nasi Putih Telur Dadar", "Nasi putih hangat dengan telur dadar sayur — sederhana dan akrab, seperti sarapan di rumah.", 18000, "nasi-putih", 0, [V("Reguler", 0)], stdAddons, 10000, ["vegetarian"]),
+      P("es-teh", "minuman", "Es Teh Manis", "Teh manis dingin menyegarkan — diseduh pekat dari daun teh pilihan.", 8000, "es-teh", 1, [V("Reguler", 0), V("Jumbo", 3000)], [], 4000, ["best-seller", "segar"]),
+      P("es-jeruk", "minuman", "Es Jeruk", "Jeruk peras asli dengan es batu — diperas dadakan, tanpa pengawet.", 10000, "es-jeruk", 0, [V("Reguler", 0), V("Jumbo", 4000)], [], 5000, ["segar"]),
+      P("pisang-goreng", "snack", "Pisang Goreng", "Pisang goreng crispy tabur wijen — camilan sore khas warung kopi.", 15000, "pisang-goreng", 0, [V("Original", 0), V("Keju Susu", 5000)], [], 8000, ["manis"]),
     ];
     const caps = [2, 4, 4, 2, 4, 6, 2, 6, 4, 4, 8, 4];
     db.tables = caps.map((cap, i) => ({

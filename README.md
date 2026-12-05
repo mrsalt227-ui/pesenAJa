@@ -12,6 +12,29 @@ Panduan deploy ke **Vercel** ada di file terpisah: **`PANDUAN-VERCEL.md`**
 (full-stack satu domain, dengan catatan jujur soal data sementara di
 Vercel).
 
+> **Perubahan v1.5.0 — rombak UI/UX halaman pelanggan: tema “Rasa
+> Nusantara” (konsep nomor 3 yang dipilih pemilik):**
+> Halaman pemesanan pelanggan (QR meja) kini bertema hangat lokal —
+> palet rempah **cabai, kunyit, dan daun pisang** di atas krem, tipografi
+> serif **Fraunces** untuk nama restoran & judul menu, **pita motif
+> kawung/batik** murni CSS di sampul, dan strip cerita **“Dari dapur
+> keluarga kami”**. Menu tampil sebagai **kartu resep**: foto lebih
+> besar, cap “✒️ Resep keluarga”, lencana **🔥 ×dipesan**, harga serif
+> cabai, dan tombol **+ Tambah** membulat gradasi cabai. Di atas daftar
+> ada baris geser **⭐ Paling Disukai Keluarga**, tab Menu/Pesanan Saya
+> lengket (sticky), rel kategori & label yang bisa digeser menyamping,
+> kartu sesi & Panggil Pelayan krem-daun, lacak status berdaun pisang,
+> dan tombol keranjang melayang yang “memantul” tiap item bertambah.
+> Modal pelanggan (detail produk, keranjang, pembayaran, ulasan, zoom
+> foto) ikut bertema krem + strip batik; modal pembayaran Kasir tidak
+> berubah (varian tema hanya aktif dari halaman pelanggan). **Aplikasi
+> staf (Waiter/KDS/Kasir/Admin) TIDAK berubah tampilannya**, dan tidak
+> ada perubahan logika/API/database: QR meja tidak perlu dicetak ulang,
+> tidak ada migration baru, payment tetap sandbox. Seed database BARU
+> mendapat tagline & deskripsi menu bernuansa cerita resep keluarga —
+> data live yang sudah ada tidak diubah (pemilik bisa menyunting teks
+> menu/tagline kapan saja dari Admin).
+>
 > **Perubahan v1.4.0 — tujuh fitur baru (nomor sesuai daftar fitur yang
 > dipilih pemilik):**
 > 1. **(38) HPP per menu + laporan laba kotor.** Di **Admin → Menu**,
