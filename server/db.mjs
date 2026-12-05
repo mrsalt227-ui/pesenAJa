@@ -1,4 +1,4 @@
-// PesenAja standalone — penyimpanan data server (v1.3.0: dua mode).
+// PesenAja standalone — penyimpanan data server (v1.4.0: dua mode).
 //
 // MODE SUPABASE (permanen — disarankan untuk operasional):
 //   Bila env SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY terisi, SELURUH state
@@ -55,6 +55,7 @@ const emptyDb = () => ({
   employees: [],
   history: [],
   serviceCalls: [],
+  reviews: [],
 });
 
 let cache = null;

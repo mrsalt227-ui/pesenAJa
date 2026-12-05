@@ -6,6 +6,11 @@
 // v1.3.0: + callWaiter/resolveServiceCall (tombol Panggil Pelayan di halaman
 // pelanggan → notifikasi di Waiter) dan setProductAvailable (status menu
 // habis sekali ketuk dari Admin).
+// v1.4.0: + HPP/biaya modal per produk (costPrice, diatur Admin bersama
+// nama & harga) + snapshot HPP di order item untuk laporan laba kotor,
+// + label menu (tags: pedas/best-seller/vegetarian/dll), + submitReview
+// (rating & ulasan pelanggan SETELAH pesanan lunas, 1 ulasan per pesanan,
+// token QR dicek di server).
 import { loadDb, saveDb, uid } from "./db.mjs";
 
 const settingsOut = (s) =>
@@ -31,6 +36,8 @@ const productOut = (p) => ({
   name: p.name,
   description: p.description,
   price: p.price,
+  costPrice: p.costPrice ?? 0,
+  tags: p.tags ?? [],
   imageKey: p.imageKey ?? null,
   isAvailable: !!p.isAvailable,
   isPopular: !!p.isPopular,
@@ -38,6 +45,13 @@ const productOut = (p) => ({
   variants: p.variants ?? [],
   addons: p.addons ?? [],
   soldCount: p.soldCount ?? 0,
+});
+
+const reviewOut = (r) => ({
+  id: r.id, orderId: r.orderId, orderCode: r.orderCode ?? "",
+  tableId: r.tableId ?? null, tableLabel: r.tableLabel ?? "",
+  productId: r.productId ?? null, rating: r.rating, comment: r.comment ?? "",
+  guestName: r.guestName ?? "", createdAt: r.createdAt,
 });
 
 function orderOut(db, o) {
@@ -73,6 +87,7 @@ function orderOut(db, o) {
         unitPrice: i.unitPrice,
         qty: i.qty,
         variantName: i.variantName,
+        unitCost: i.unitCost ?? 0,
         addons: i.addons ?? [],
         note: i.note,
         lineTotal: i.lineTotal,
@@ -184,6 +199,7 @@ export const Actions = {
         .map((h) => ({ ...h, orderCode: codeById.get(h.orderId) ?? "" })),
       // Panggilan pelayan dari halaman pelanggan (tombol Panggil Pelayan):
       // yang masih menunggu ditangani tampil lebih dulu.
+      reviews: [...(db.reviews ?? [])].sort(byCreatedDesc).slice(0, 100).map(reviewOut),
       serviceCalls: [...(db.serviceCalls ?? [])].sort(byCreatedDesc).slice(0, 50)
         .map((c) => ({
           id: c.id, tableId: c.tableId, tableLabel: c.tableLabel,
@@ -200,7 +216,7 @@ export const Actions = {
     const db = loadDb();
     const tbl = db.tables.find((t) => t.qrToken === qrToken);
     if (!tbl) {
-      return { valid: false, settings: null, table: null, categories: [], products: [], orders: [], serviceCalls: [] };
+      return { valid: false, settings: null, table: null, categories: [], products: [], orders: [], serviceCalls: [], reviews: [] };
     }
     const openSes = db.sessions.find((s) => s.tableId === tbl.id && s.status === "open");
     const ords = openSes
@@ -220,6 +236,13 @@ export const Actions = {
       orders: ords.map((o) => orderOut(db, o)),
       // Panggilan pelayan milik meja ini saja (untuk status "pelayan
       // dipanggil" di halaman pelanggan) — bukan data meja lain.
+      // Ulasan milik pesanan meja ini saja (untuk status "sudah diulas"
+      // di halaman pelanggan) — bukan ulasan meja lain.
+      reviews: [...(db.reviews ?? [])]
+        .filter((r) => r.tableId === tbl.id)
+        .sort((a, b) => b.createdAt - a.createdAt)
+        .slice(0, 50)
+        .map(reviewOut),
       serviceCalls: [...(db.serviceCalls ?? [])]
         .filter((c) => c.tableId === tbl.id)
         .sort((a, b) => b.createdAt - a.createdAt)
@@ -254,25 +277,29 @@ export const Actions = {
       { name: "Telur Mata Sapi", price: 3000 },
       { name: "Kerupuk Tambahan", price: 1000 },
     ];
-    const P = (id, cat, name, desc, price, img, popular, variants, addons) => ({
-      id, categoryId: cat, name, description: desc, price, imageKey: img,
+    // HPP bawaan seed ≈ 55–65% harga jual (contoh awal — pemilik bisa
+    // mengubahnya kapan saja di Admin → Menu, sebaris dengan nama & harga).
+    // tags = label menu untuk pelanggan: pedas / best-seller / vegetarian /
+    // sehat / manis / segar (ditampilkan + bisa difilter di halaman QR).
+    const P = (id, cat, name, desc, price, img, popular, variants, addons, costPrice = 0, tags = []) => ({
+      id, categoryId: cat, name, description: desc, price, costPrice, tags, imageKey: img,
       isAvailable: 1, isPopular: popular, isActive: 1, variants, addons,
       soldCount: 0, createdAt: now, updatedAt: now,
     });
     const V = (name, priceDelta) => ({ name, priceDelta });
     const A = (name, price) => ({ name, price });
     db.products = [
-      P("nasi-goreng", "makanan", "Nasi Goreng Spesial", "Nasi goreng dengan telur, ayam, dan kerupuk", 35000, "nasi-goreng", 1, [V("Reguler", 0), V("Jumbo", 8000)], stdAddons),
-      P("ayam-bakar", "makanan", "Ayam Bakar Madu", "Ayam bakar olesan madu dengan lalapan dan sambal", 42000, "ayam-bakar", 1, [V("Paha", 0), V("Dada", 2000)], [A("Nasi Putih", 5000), A("Sambal Extra", 2000)]),
-      P("mie-ayam", "makanan", "Mie Ayam", "Mie ayam bakso dengan pangsit goreng dan sawi", 30000, "mie-ayam", 0, [V("Biasa", 0), V("Komplit Bakso", 7000)], [A("Pangsit Goreng", 4000), A("Bakso Sapi", 6000)]),
-      P("soto-ayam", "makanan", "Soto Ayam", "Soto ayam kuah kuning dengan suwiran ayam dan telur", 32000, "soto-ayam", 0, [V("Reguler", 0)], [A("Nasi Putih", 5000), A("Perkedel", 4000)]),
-      P("rendang", "makanan", "Rendang Sapi", "Rendang sapi empuk kaya rempah khas Minang", 48000, "rendang", 1, [V("Reguler", 0)], [A("Nasi Putih", 5000)]),
-      P("ayam-geprek", "makanan", "Ayam Geprek", "Ayam crispy digeprek dengan sambal korek pedas", 28000, "ayam-geprek", 0, [V("Level 1", 0), V("Level 3", 0), V("Level 5", 0)], [A("Keju Mozzarella", 7000), A("Nasi Putih", 5000)]),
-      P("capcay", "makanan", "Capcay", "Tumisan sayur segar dengan ayam dan bakso", 30000, "capcay", 0, [V("Kuah", 0), V("Goreng", 0)], [A("Nasi Putih", 5000)]),
-      P("nasi-putih", "makanan", "Nasi Putih Telur Dadar", "Nasi putih hangat dengan telur dadar sayur", 18000, "nasi-putih", 0, [V("Reguler", 0)], stdAddons),
-      P("es-teh", "minuman", "Es Teh Manis", "Teh manis dingin menyegarkan", 8000, "es-teh", 1, [V("Reguler", 0), V("Jumbo", 3000)], []),
-      P("es-jeruk", "minuman", "Es Jeruk", "Jeruk peras asli dengan es batu", 10000, "es-jeruk", 0, [V("Reguler", 0), V("Jumbo", 4000)], []),
-      P("pisang-goreng", "snack", "Pisang Goreng", "Pisang goreng crispy tabur wijen", 15000, "pisang-goreng", 0, [V("Original", 0), V("Keju Susu", 5000)], []),
+      P("nasi-goreng", "makanan", "Nasi Goreng Spesial", "Nasi goreng dengan telur, ayam, dan kerupuk", 35000, "nasi-goreng", 1, [V("Reguler", 0), V("Jumbo", 8000)], stdAddons, 21000, ["best-seller"]),
+      P("ayam-bakar", "makanan", "Ayam Bakar Madu", "Ayam bakar olesan madu dengan lalapan dan sambal", 42000, "ayam-bakar", 1, [V("Paha", 0), V("Dada", 2000)], [A("Nasi Putih", 5000), A("Sambal Extra", 2000)], 25000, ["best-seller"]),
+      P("mie-ayam", "makanan", "Mie Ayam", "Mie ayam bakso dengan pangsit goreng dan sawi", 30000, "mie-ayam", 0, [V("Biasa", 0), V("Komplit Bakso", 7000)], [A("Pangsit Goreng", 4000), A("Bakso Sapi", 6000)], 18000, []),
+      P("soto-ayam", "makanan", "Soto Ayam", "Soto ayam kuah kuning dengan suwiran ayam dan telur", 32000, "soto-ayam", 0, [V("Reguler", 0)], [A("Nasi Putih", 5000), A("Perkedel", 4000)], 19000, ["sehat"]),
+      P("rendang", "makanan", "Rendang Sapi", "Rendang sapi empuk kaya rempah khas Minang", 48000, "rendang", 1, [V("Reguler", 0)], [A("Nasi Putih", 5000)], 30000, ["best-seller"]),
+      P("ayam-geprek", "makanan", "Ayam Geprek", "Ayam crispy digeprek dengan sambal korek pedas", 28000, "ayam-geprek", 0, [V("Level 1", 0), V("Level 3", 0), V("Level 5", 0)], [A("Keju Mozzarella", 7000), A("Nasi Putih", 5000)], 16000, ["pedas"]),
+      P("capcay", "makanan", "Capcay", "Tumisan sayur segar dengan ayam dan bakso", 30000, "capcay", 0, [V("Kuah", 0), V("Goreng", 0)], [A("Nasi Putih", 5000)], 17000, ["vegetarian", "sehat"]),
+      P("nasi-putih", "makanan", "Nasi Putih Telur Dadar", "Nasi putih hangat dengan telur dadar sayur", 18000, "nasi-putih", 0, [V("Reguler", 0)], stdAddons, 10000, ["vegetarian"]),
+      P("es-teh", "minuman", "Es Teh Manis", "Teh manis dingin menyegarkan", 8000, "es-teh", 1, [V("Reguler", 0), V("Jumbo", 3000)], [], 4000, ["best-seller", "segar"]),
+      P("es-jeruk", "minuman", "Es Jeruk", "Jeruk peras asli dengan es batu", 10000, "es-jeruk", 0, [V("Reguler", 0), V("Jumbo", 4000)], [], 5000, ["segar"]),
+      P("pisang-goreng", "snack", "Pisang Goreng", "Pisang goreng crispy tabur wijen", 15000, "pisang-goreng", 0, [V("Original", 0), V("Keju Susu", 5000)], [], 8000, ["manis"]),
     ];
     const caps = [2, 4, 4, 2, 4, 6, 2, 6, 4, 4, 8, 4];
     db.tables = caps.map((cap, i) => ({
@@ -364,7 +391,7 @@ export const Actions = {
       }
       const unit = p.price + (variant?.priceDelta ?? 0) + chosen.reduce((sum, a) => sum + a.price, 0);
       subtotal += unit * qty;
-      lines.push({ productId: p.id, productName: p.name, unitPrice: unit, qty, variantName: variant?.name ?? "", addons: chosen, note: item.note ?? "", lineTotal: unit * qty });
+      lines.push({ productId: p.id, productName: p.name, unitPrice: unit, unitCost: Math.max(0, Math.trunc(p.costPrice ?? 0)), qty, variantName: variant?.name ?? "", addons: chosen, note: item.note ?? "", lineTotal: unit * qty });
     }
     const discount = args.discountPercent && args.source !== "customer"
       ? Math.round((subtotal * Math.min(100, Math.max(0, args.discountPercent))) / 100) : 0;
@@ -587,6 +614,8 @@ export const Actions = {
     const fields = {
       categoryId: args.categoryId, name: args.name,
       description: args.description ?? "", price: args.price,
+      costPrice: Math.max(0, Math.trunc(args.costPrice ?? 0)),
+      tags: Array.isArray(args.tags) ? args.tags.filter((x) => typeof x === "string" && x).slice(0, 6) : [],
       imageKey: args.imageKey ?? null,
       isAvailable: args.isAvailable ? 1 : 0, isPopular: args.isPopular ? 1 : 0,
       variants: args.variants ?? [], addons: args.addons ?? [], updatedAt: now,
@@ -749,6 +778,38 @@ export const Actions = {
           pin: e.pin && e.pin !== "" ? e.pin : null,
         })),
     };
+  },
+
+  // Rating & ulasan SETELAH BAYAR (v1.4.0). Hanya untuk pesanan yang
+  // sudah LUNAS, token QR harus milik meja pesanan itu, rating 1–5,
+  // dan satu pesanan hanya boleh diulas sekali (anti-spam di server).
+  async submitReview({ qrToken, orderId, rating, comment, guestName } = {}) {
+    const db = loadDb();
+    const order = db.orders.find((o) => o.id === orderId);
+    if (!order) throw new Error("Pesanan tidak ditemukan.");
+    const tbl = db.tables.find((x) => x.id === order.tableId);
+    if (!tbl || qrToken == null || qrToken !== tbl.qrToken) {
+      throw new Error("Kode QR tidak valid untuk pesanan ini.");
+    }
+    if (order.paymentStatus !== "paid") {
+      throw new Error("Ulasan hanya bisa diberikan setelah pesanan dibayar lunas.");
+    }
+    const r = Math.trunc(rating);
+    if (!(r >= 1 && r <= 5)) throw new Error("Rating harus antara 1 sampai 5 bintang.");
+    if (!Array.isArray(db.reviews)) db.reviews = [];
+    if (db.reviews.some((x) => x.orderId === order.id)) {
+      throw new Error("Pesanan ini sudah diulas — terima kasih!");
+    }
+    const review = {
+      id: `rev-${uid()}`, orderId: order.id, orderCode: order.code,
+      tableId: tbl.id, tableLabel: tbl.label,
+      rating: r, comment: String(comment ?? "").trim().slice(0, 500),
+      guestName: guestName ?? order.customerName ?? "",
+      createdAt: Date.now(),
+    };
+    db.reviews.push(review);
+    saveDb();
+    return { ok: true, reviewId: review.id };
   },
 
   async updateSettings(args = {}) {

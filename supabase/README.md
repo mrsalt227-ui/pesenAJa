@@ -13,10 +13,11 @@ milikmu (proyek `pesenaja`), sama seperti yang sudah dijalankan sebelumnya:
 | `migrations/006_addons_values.sql` | Nilai add-on: Telur Mata Sapi Rp 3.000, Kerupuk Tambahan Rp 1.000 |
 | `migrations/007_addons_policy.sql` | Policy SELECT untuk product_addons agar terbaca API |
 | `migrations/008_app_state.sql` | **(v1.3.0)** Tabel `app_state` — penyimpanan permanen state server standalone (satu dokumen JSON, hanya bisa diakses service role). Wajib dijalankan sekali bila mau mengaktifkan mode Supabase di `server/db.mjs` |
+| `migrations/009_product_cost_tags_reviews.sql` | **(v1.4.0)** Paritas skema relasional: kolom `cost_price` (HPP) + `tags` (label menu) di products, `unit_cost` di order_items, dan tabel `reviews` (rating 1–5, unik per pesanan). TIDAK wajib untuk mode `app_state` — runtime v1.4.0 menyimpan field-field itu di dalam dokumen state |
 
 ## Cara pakai
 1. Buka Dashboard Supabase proyek `pesenaja` → SQL Editor.
-2. Jalankan file berurutan 001 → 008 (lewati yang sudah pernah dijalankan).
+2. Jalankan file berurutan 001 → 009 (lewati yang sudah pernah dijalankan).
    **008 wajib** bila mau mengaktifkan penyimpanan permanen di bawah.
 3. Pastikan bucket Storage `product-images` ada (public read).
 4. Salin Project URL + service role key ke `.env` di server saja
@@ -40,5 +41,5 @@ Server bawaan (`server/`) berjalan mandiri memakai file data lokal
 setup apa pun — logika bisnisnya sama persis (validasi token QR, hitung
 ulang harga/pajak/service di server, transisi status, pembayaran sandbox).
 Mode Supabase di atas menyimpan dokumen state yang sama ke PostgreSQL;
-skema relasional lengkap (001–007) tetap tersedia sebagai jalur upgrade
+skema relasional lengkap (001–009) tetap tersedia sebagai jalur upgrade
 bila nanti backend mau dipindah penuh per-tabel ke PostgreSQL.

@@ -12,6 +12,47 @@ Panduan deploy ke **Vercel** ada di file terpisah: **`PANDUAN-VERCEL.md`**
 (full-stack satu domain, dengan catatan jujur soal data sementara di
 Vercel).
 
+> **Perubahan v1.4.0 — tujuh fitur baru (nomor sesuai daftar fitur yang
+> dipilih pemilik):**
+> 1. **(38) HPP per menu + laporan laba kotor.** Di **Admin → Menu**,
+>    form produk kini punya kolom **HPP / Biaya Modal per Porsi** yang
+>    diatur **sebaris dengan nama & harga jual** — lengkap dengan pratinjau
+>    margin per porsi (Rp + %). Tabel menu menampilkan kolom HPP & Margin.
+>    Server menyimpan **snapshot HPP** di tiap baris pesanan, jadi
+>    **Admin → Laporan** kini punya KPI Total HPP & Laba Kotor serta tabel
+>    **Laporan Laba Kotor per Menu** (qty, pendapatan item, total HPP,
+>    laba, margin %) yang tidak berubah walau HPP diubah belakangan.
+>    Menu seed terisi HPP contoh ≈55–65% harga jual — sesuaikan dengan
+>    biaya aslimu. Menu ber-HPP Rp 0 labanya tampil 100% (belum akurat).
+> 2. **(29) Cetak struk printer thermal.** Di Kasir, modal Struk kini punya
+>    tombol **🖨️ Cetak Thermal 80mm** dan **58mm**: membuka dialog print
+>    browser dengan struk monospace selebar kertas itu — pilih printer
+>    thermal Bluetooth/USB yang sudah terhubung/di-pair sebagai printer
+>    sistem di perangkat kasir. Unduh .txt tetap tersedia.
+> 3. **(9) Foto menu bisa di-zoom + label menu.** Ketuk foto di kartu /
+>    modal detail untuk melihatnya layar penuh. Produk bisa diberi label
+>    dari Admin → Menu: 🌶️ Pedas, ⭐ Best Seller, 🌱 Vegetarian, 🥗 Sehat,
+>    🍰 Manis, 🍋 Segar — tampil sebagai badge di halaman pelanggan dan
+>    bisa diketuk untuk memfilter menu.
+> 4. **(8) Rating & ulasan setelah bayar.** Pelanggan yang pesanannya
+>    **sudah lunas** melihat tombol **⭐ Beri Rating & Ulasan** di tab
+>    Pesanan Saya: bintang 1–5 + komentar. Server memvalidasi token QR,
+>    status lunas, dan **satu ulasan per pesanan**. Hasilnya tampil di
+>    Admin → Laporan (rata-rata bintang + daftar ulasan terbaru).
+> 5. **(7) Bahasa ganda Indonesia/Inggris.** Halaman pelanggan (QR) punya
+>    tombol **🇮🇩 ID | 🇬🇧 EN** di bagian atas; seluruh teks utama
+>    pelanggan diterjemahkan dan pilihan tersimpan di HP pelanggan.
+>    Aplikasi staf tetap Bahasa Indonesia.
+> 6. **(6) Catatan per item lebih cepat.** Modal detail produk kini punya
+>    **chip Catatan Cepat**: Tidak pedas / Pedas sedang / Pedas / Ekstra
+>    pedas, Tanpa bawang, Tanpa kacang, Tanpa MSG, Sedikit gula, Tanpa es,
+>    Kuah dipisah — ketuk untuk menempel ke catatan item (tetap bisa
+>    ditambah teks bebas), dan catatan tampil di KDS seperti sebelumnya.
+> 7. **(4) Lacak status pesanan lebih jelas.** Kartu pesanan pelanggan
+>    kini punya banner status berbahasa sederhana ("Sedang dimasak 👨‍🍳",
+>    "Siap! 🍽️", dst. — ikut bahasa ID/EN) di atas garis kemajuan langkah,
+>    dan menyegarkan otomatis tiap 4 detik.
+>
 > **Perubahan v1.3.0 — tiga prioritas utama: penyimpanan permanen
 > Supabase, tombol Panggil Pelayan, dan status menu habis sekali ketuk:**
 > 1. **Penyimpanan permanen (Supabase).** Server kini punya mode Supabase:
@@ -195,14 +236,14 @@ pesenaja/
 │   └── db.mjs                 ← penyimpanan: file JSON (data/db.json) ATAU Supabase permanen (env SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY)
 ├── supabase/                  ← BACKEND ALTERNATIF PostgreSQL (proyek Supabase-mu)
 │   ├── README.md
-│   └── migrations/001–008.sql ← skema + grants + realtime + seed + policy add-on + tabel app_state (008)
+│   └── migrations/001–009.sql ← skema + grants + realtime + seed + policy add-on + tabel app_state (008) + HPP/label/ulasan (009)
 └── data/                      ← data runtime (db.json dibuat otomatis, gitignored)
 ```
 
 ### Daftar action server (`POST /api/<action>`)
 `getState`, `getCustomerState`, `seedCatalog`, `openSession`, `createOrder`,
 `transitionOrder`, `payOrder`, `refundOrder`, `notifyWaiter`, `requestBill`,
-`callWaiter`, `resolveServiceCall`, `closeSession`, `upsertProduct`,
+`callWaiter`, `resolveServiceCall`, `submitReview`, `closeSession`, `upsertProduct`,
 `setProductActive`, `setProductAvailable`, `upsertCategory`,
 `deleteCategory`, `upsertTable`, `deleteTable`, `regenerateQr`,
 `upsertEmployee`, `setEmployeeActive`, `staffLogin`, `generateStaffPin`,
@@ -363,7 +404,7 @@ sebelumnya: `docker compose down`, pakai source versi lama,
 | Hal | Versi Muse | Paket standalone ini |
 |---|---|---|
 | Runtime | Server actions + DB bawaan platform Muse | Server Node mandiri (`server/`) + API REST `/api/<action>` |
-| Database runtime | Database per-aplikasi Muse | File lokal `data/db.json` (1 server), ATAU mode Supabase permanen (state JSON di tabel `app_state`, migration 008) bila env Supabase diisi; skema PostgreSQL per-tabel setara di `supabase/migrations/` 001–007 |
+| Database runtime | Database per-aplikasi Muse | File lokal `data/db.json` (1 server), ATAU mode Supabase permanen (state JSON di tabel `app_state`, migration 008) bila env Supabase diisi; skema PostgreSQL per-tabel setara di `supabase/migrations/` 001–009 |
 | Sinkronisasi layar | Polling berkala (React Query) | Sama — polling berkala (React Query) |
 | Payment | QRIS/Tunai sandbox | Sama — QRIS/Tunai sandbox |
 | Kode layar (App.tsx) | Asli (sudah termasuk login PIN staf) | Sama — termasuk login PIN staf (admin 123456, PIN staf acak dari admin); hanya 2 penyesuaian: klien API diganti REST dan macro atribut form diganti proxy kosong |

@@ -172,6 +172,148 @@ const STATUS: Record<string, { label: string; cls: string }> = {
   cancelled: { label: "Dibatalkan", cls: "bg-red-100 text-red-700" },
 };
 
+/* ---------- v1.4.0: Bahasa ganda ID/EN khusus halaman pelanggan ----------
+   Pelanggan (termasuk tamu asing) bisa mengganti bahasa halaman QR lewat
+   tombol ID | EN di bagian atas; pilihan tersimpan di perangkat pelanggan
+   (localStorage). Aplikasi staf tetap Bahasa Indonesia. */
+type Lang = "id" | "en";
+const L: Record<string, { id: string; en: string }> = {
+  welcome: { id: "Selamat Datang! 👋", en: "Welcome! 👋" },
+  at: { id: "Di", en: "At" },
+  open: { id: "Buka", en: "Open" },
+  closed: { id: "Tutup", en: "Closed" },
+  orderingFor: { id: "Anda memesan untuk", en: "You are ordering for" },
+  fromQr: { id: "dari QR meja", en: "from the table QR code" },
+  sessionActive: { id: "Sesi aktif", en: "Active session" },
+  sessionNote: { id: "Pesanan tambahan masuk ke sesi yang sama.", en: "Additional orders join the same session." },
+  connectedTo: { id: "Anda terhubung ke", en: "You are connected to" },
+  viaQr: { id: "lewat QR meja. Masukkan nama (opsional), lalu mulai pesan — pesanan langsung masuk ke dapur & kasir.", en: "via the table QR code. Enter your name (optional), then start ordering — orders go straight to the kitchen & cashier." },
+  yourName: { id: "Nama Anda (opsional)", en: "Your name (optional)" },
+  startOrder: { id: "Mulai Pesan di", en: "Start Ordering at" },
+  needHelp: { id: "Butuh bantuan pelayan? 🛎️", en: "Need a waiter? 🛎️" },
+  sent: { id: "Terkirim", en: "Sent" },
+  callSent: { id: "Panggilanmu sudah masuk ke pelayan — mohon tunggu, pelayan sedang menuju mejamu.", en: "Your request reached our waiter — please wait, they are on their way." },
+  menu: { id: "Menu", en: "Menu" },
+  myOrders: { id: "Pesanan Saya", en: "My Orders" },
+  searchMenu: { id: "🔍 Cari menu…", en: "🔍 Search menu…" },
+  all: { id: "Semua", en: "All" },
+  noMenu: { id: "Tidak ada menu yang cocok dengan pencarian Anda.", en: "No menu matches your search." },
+  add: { id: "+ Tambah", en: "+ Add" },
+  soldOut: { id: "Habis", en: "Sold out" },
+  noOrders: { id: "Belum ada pesanan", en: "No orders yet" },
+  noOrdersNote: { id: "Pesanan yang Anda buat di sesi ini akan muncul di sini untuk dilacak.", en: "Orders you place in this session will appear here for tracking." },
+  viewCart: { id: "Lihat Keranjang →", en: "View Cart →" },
+  items: { id: "item", en: "items" },
+  trackTitle: { id: "Lacak Pesanan", en: "Track Order" },
+  payNow: { id: "Bayar Sekarang", en: "Pay Now" },
+  paidOk: { id: "✓ Pesanan Berhasil Dibayar", en: "✓ Order Paid Successfully" },
+  via: { id: "via", en: "via" },
+  total: { id: "Total", en: "Total" },
+  noteLabel: { id: "Catatan", en: "Note" },
+  cancelledBecause: { id: "Dibatalkan", en: "Cancelled" },
+  giveReview: { id: "⭐ Beri Rating & Ulasan", en: "⭐ Rate & Review" },
+  reviewed: { id: "⭐ Sudah diulas — terima kasih!", en: "⭐ Reviewed — thank you!" },
+  status_pending: { id: "Pesananmu diterima — menunggu konfirmasi dapur.", en: "Your order was received — waiting for kitchen confirmation." },
+  status_confirmed: { id: "Dikonfirmasi — dapur akan segera menyiapkan pesananmu.", en: "Confirmed — the kitchen will prepare your order shortly." },
+  status_preparing: { id: "Sedang dimasak 👨‍🍳 — pesananmu lagi disiapkan dapur.", en: "Being cooked 👨‍🍳 — the kitchen is preparing your order." },
+  status_ready: { id: "Siap! 🍽️ Pesananmu sudah matang dan siap diantar pelayan.", en: "Ready! 🍽️ Your order is cooked and ready to be served." },
+  status_delivering: { id: "Sedang diantar — pelayan lagi menuju mejamu.", en: "On its way — the waiter is bringing it to your table." },
+  status_served: { id: "Sudah disajikan — selamat menikmati! 😋", en: "Served — enjoy your meal! 😋" },
+  status_completed: { id: "Selesai — terima kasih sudah makan di sini!", en: "Completed — thank you for dining with us!" },
+  status_cancelled: { id: "Pesanan ini dibatalkan.", en: "This order was cancelled." },
+};
+const tr = (lang: Lang, key: string) => L[key]?.[lang] ?? L[key]?.id ?? key;
+
+/* Label menu (v1.4.0, fitur 9): tags produk dari Admin, tampil sebagai
+   badge di kartu menu pelanggan + bisa diketuk untuk memfilter. */
+const TAG_META: Record<string, { id: string; en: string; icon: string; cls: string }> = {
+  pedas: { id: "Pedas", en: "Spicy", icon: "🌶️", cls: "bg-red-100 text-red-700" },
+  "best-seller": { id: "Best Seller", en: "Best Seller", icon: "⭐", cls: "bg-amber-100 text-amber-800" },
+  vegetarian: { id: "Vegetarian", en: "Vegetarian", icon: "🌱", cls: "bg-green-100 text-green-800" },
+  sehat: { id: "Sehat", en: "Healthy", icon: "🥗", cls: "bg-emerald-100 text-emerald-800" },
+  manis: { id: "Manis", en: "Sweet", icon: "🍰", cls: "bg-pink-100 text-pink-700" },
+  segar: { id: "Segar", en: "Fresh", icon: "🍋", cls: "bg-lime-100 text-lime-800" },
+};
+function TagBadges({ p, lang }: { p: Product; lang: Lang }) {
+  const tags = [...(p.isPopular ? ["best-seller"] : []), ...(p.tags ?? [])].filter((x, i, a) => a.indexOf(x) === i);
+  if (tags.length === 0) return null;
+  return (
+    <span className="flex flex-wrap gap-1">
+      {tags.map((tg) => TAG_META[tg] ? (
+        <span key={tg} className={`inline-block rounded-full px-2 py-0.5 text-[10px] font-extrabold ${TAG_META[tg].cls}`}>{TAG_META[tg].icon} {lang === "en" ? TAG_META[tg].en : TAG_META[tg].id}</span>
+      ) : (
+        <span key={tg} className="inline-block rounded-full bg-stone-100 px-2 py-0.5 text-[10px] font-extrabold text-stone-700">{tg}</span>
+      ))}
+    </span>
+  );
+}
+
+/* Catatan per item (v1.4.0, fitur 6): chip cepat di modal detail produk —
+   level pedas & permintaan umum; chip menempel ke catatan bebas item. */
+const NOTE_CHIPS: { id: string; en: string }[] = [
+  { id: "Tidak pedas", en: "Not spicy" },
+  { id: "Pedas sedang", en: "Medium spicy" },
+  { id: "Pedas", en: "Spicy" },
+  { id: "Ekstra pedas 🌶️🌶️", en: "Extra spicy 🌶️🌶️" },
+  { id: "Tanpa bawang", en: "No onion" },
+  { id: "Tanpa kacang", en: "No peanuts" },
+  { id: "Tanpa MSG", en: "No MSG" },
+  { id: "Sedikit gula", en: "Less sugar" },
+  { id: "Tanpa es", en: "No ice" },
+  { id: "Kuah dipisah", en: "Sauce on the side" },
+];
+
+/* Cetak struk printer thermal (v1.4.0, fitur 29): membuka jendela cetak
+   berisi struk monospace selebar kertas thermal (58mm / 80mm) lalu
+   memanggil dialog print browser. Printer thermal Bluetooth/USB yang
+   sudah terpasang/di-pair di perangkat (sebagai printer sistem) tinggal
+   dipilih di dialog itu — tanpa driver tambahan di aplikasi. */
+function printThermalReceipt(order: Order, s: NonNullable<State["settings"]>, paper: "58" | "80" = "80") {
+  const width = paper === "58" ? 32 : 42;
+  const line = "-".repeat(width);
+  const row = (a: string, b: string) => {
+    const s2 = `${a} ${b}`;
+    return s2.length <= width ? a + " ".repeat(width - a.length - b.length) + b : `${a}\n${" ".repeat(Math.max(0, width - b.length))}${b}`;
+  };
+  const ctr = (x: string) => " ".repeat(Math.max(0, Math.floor((width - x.length) / 2))) + x;
+  const body = [
+    ctr(s.restaurantName), ctr(s.address), line,
+    `No : ${order.code}`, `Meja: ${order.tableLabel}`,
+    `Waktu: ${new Date(order.createdAt).toLocaleString("id-ID")}`, line,
+    ...order.items.flatMap((i) => [
+      i.productName + (i.variantName ? ` (${i.variantName})` : ""),
+      ...(i.addons.length ? [`  + ${i.addons.map((a) => a.name).join(", ")}`] : []),
+      ...(i.note ? [`  * ${i.note}`] : []),
+      row(`  ${i.qty} x ${rp(i.unitPrice)}`, rp(i.lineTotal)),
+    ]),
+    line,
+    row("Subtotal", rp(order.subtotal)),
+    ...(order.discount ? [row("Diskon", `-${rp(order.discount)}`)] : []),
+    row(`Pajak (${s.taxPercent}%)`, rp(order.taxAmount)),
+    row(`Service (${s.servicePercent}%)`, rp(order.serviceAmount)),
+    row("TOTAL", rp(order.total)),
+    `Status: ${order.paymentStatus === "paid" ? `LUNAS (${(order.paymentMethod ?? "").toUpperCase()})` : "BELUM BAYAR"}`,
+    line, ctr("Terima kasih sudah berkunjung!"), "",
+  ].join("\n");
+  const w = window.open("", "_blank", "width=420,height=640");
+  if (!w) { toast("Popup cetak diblokir browser — izinkan popup untuk mencetak struk.", false); return; }
+  w.document.write(`<html><head><title>Struk ${order.code}</title><style>@page{size:${paper}mm auto;margin:2mm}body{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:${paper === "58" ? 11 : 12}px;margin:0}pre{white-space:pre-wrap;margin:0}</style></head><body><pre>${body.replace(/&/g, "&amp;").replace(/</g, "&lt;")}</pre><script>window.onload=()=>{window.print();}<\/script></body></html>`);
+  w.document.close();
+}
+
+/* Zoom foto menu (v1.4.0, fitur 9): lightbox layar penuh. */
+function ImageZoomModal({ p, onClose }: { p: Product; onClose: () => void }) {
+  const src = p.imageKey ? IMAGES[p.imageKey] : undefined;
+  return (
+    <div className="fixed inset-0 z-[70] flex flex-col items-center justify-center bg-black/90 p-4" role="dialog" aria-label={`Foto ${p.name}`} onClick={onClose}>
+      {src ? <img src={src} alt={p.name} className="max-h-[78vh] w-auto max-w-full rounded-2xl object-contain" /> : <div className="flex h-64 w-64 items-center justify-center rounded-2xl bg-[var(--accent-soft)] text-7xl font-extrabold text-[var(--accent)]">{p.name.slice(0, 1)}</div>}
+      <p className="mt-3 text-center font-bold text-white">{p.name} • <span className="tnum">{rp(p.price)}</span></p>
+      <p className="mt-1 max-w-md text-center text-sm text-white/70">{p.description}</p>
+      <button className="mt-4 rounded-full bg-white px-5 py-2 text-sm font-bold text-black" onClick={onClose}>✕ Tutup</button>
+    </div>
+  );
+}
+
 /* Jenis panggilan tombol "Panggil Pelayan" di halaman pelanggan (v1.3.0) */
 const CALL_LABELS: Record<string, string> = {
   panggil: "🛎️ Panggil Pelayan",
@@ -692,6 +834,14 @@ function CustomerView({ data, token }: { data: CustomerState; token: string }) {
   const [lastOrderId, setLastOrderId] = useState<string | null>(null);
   const [payOrder, setPayOrder] = useState<Order | null>(null);
   const [tab, setTab] = useState<"menu" | "pesanan">("menu");
+  // v1.4.0 — bahasa pelanggan (ID/EN), zoom foto, ulasan, filter label
+  const [lang, setLang] = useState<Lang>(() => { try { return window.localStorage.getItem("pa-cust-lang") === "en" ? "en" : "id"; } catch { return "id"; } });
+  const changeLang = (l: Lang) => { setLang(l); try { window.localStorage.setItem("pa-cust-lang", l); } catch { /* abaikan */ } };
+  const [zoomProduct, setZoomProduct] = useState<Product | null>(null);
+  const [reviewOrder, setReviewOrder] = useState<Order | null>(null);
+  const [tagFilter, setTagFilter] = useState<string>("semua");
+  const submitReview = useAction((a: Parameters<typeof api.submitReview>[0]) => api.submitReview(a));
+  const reviewedOrderIds = new Set(((data as any).reviews ?? []).map((r: any) => r.orderId));
 
   const openSession = useAction((a: { tableId: string; guestName?: string; qrToken?: string }) =>
     api.openSession(a),
@@ -731,6 +881,7 @@ function CustomerView({ data, token }: { data: CustomerState; token: string }) {
   const filtered = activeProducts.filter(
     (p) =>
       (cat === "semua" || p.categoryId === cat) &&
+      (tagFilter === "semua" || p.tags?.includes(tagFilter) || (tagFilter === "best-seller" && p.isPopular)) &&
       p.name.toLowerCase().includes(query.toLowerCase()),
   );
   const myOrders = data.orders.filter(
@@ -800,34 +951,39 @@ function CustomerView({ data, token }: { data: CustomerState; token: string }) {
         <div className="relative">
           <img src={imgNasiGoreng} alt="Hidangan andalan restoran" className="h-36 w-full object-cover opacity-70 sm:h-44" />
           <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent p-4 pt-10">
-            <p className="text-xl font-extrabold">Selamat Datang! 👋</p>
-            <p className="text-sm text-green-100">Di {s.restaurantName} — {s.tagline}</p>
+            <p className="text-xl font-extrabold">{tr(lang, "welcome")}</p>
+            <p className="text-sm text-green-100">{tr(lang, "at")} {s.restaurantName} — {s.tagline}</p>
           </div>
           <span className={`absolute right-3 top-3 rounded-full px-3 py-1 text-xs font-bold ${s.isOpen ? "bg-green-500 text-white" : "bg-red-500 text-white"}`}>
-            {s.isOpen ? `● Buka • ${s.openTime}–${s.closeTime}` : "● Tutup"}
+            {s.isOpen ? `● ${tr(lang, "open")} • ${s.openTime}–${s.closeTime}` : `● ${tr(lang, "closed")}`}
           </span>
         </div>
-        <p className="px-4 py-2.5 text-xs text-green-100">📍 {s.address} • 🍽️ Anda memesan untuk <strong>{table.label}</strong> (dari QR meja)</p>
+        <div className="flex flex-wrap items-center gap-2 px-4 py-2.5">
+          <p className="text-xs text-green-100">📍 {s.address} • 🍽️ {tr(lang, "orderingFor")} <strong>{table.label}</strong> ({tr(lang, "fromQr")})</p>
+          <span className="ml-auto flex overflow-hidden rounded-full border border-white/40 text-[11px] font-extrabold" role="group" aria-label="Language / Bahasa">
+            <button onClick={() => changeLang("id")} aria-pressed={lang === "id"} className={`px-2.5 py-1 ${lang === "id" ? "bg-white text-[var(--accent-dark)]" : "text-white"}`}>🇮🇩 ID</button>
+            <button onClick={() => changeLang("en")} aria-pressed={lang === "en"} className={`px-2.5 py-1 ${lang === "en" ? "bg-white text-[var(--accent-dark)]" : "text-white"}`}>🇬🇧 EN</button>
+          </span>
+        </div>
       </section>
 
       {/* Sesi meja dari QR — meja terkunci oleh token, tidak dipilih manual */}
       <section className="mt-3 rounded-3xl border border-[var(--border)] bg-white p-4">
         {sessionId && myTable ? (
           <div className="flex flex-wrap items-center gap-2 rounded-xl bg-[var(--accent-soft)] px-3 py-2 text-sm">
-            <span className="font-bold text-[var(--accent-dark)]">Sesi aktif: {myTable.label}</span>
-            <span className="text-[var(--dim)]">Pesanan tambahan masuk ke sesi yang sama.</span>
+            <span className="font-bold text-[var(--accent-dark)]">{tr(lang, "sessionActive")}: {myTable.label}</span>
+            <span className="text-[var(--dim)]">{tr(lang, "sessionNote")}</span>
           </div>
         ) : (
           <div>
             <p className="text-sm">
-              Anda terhubung ke <strong>{table.label}</strong> lewat QR meja. Masukkan nama
-              (opsional), lalu mulai pesan — pesanan langsung masuk ke dapur &amp; kasir.
+              {tr(lang, "connectedTo")} <strong>{table.label}</strong> {tr(lang, "viaQr")}
             </p>
             <div className="mt-2.5 flex flex-col gap-2 sm:flex-row">
               <label className="sr-only" htmlFor="cust-name">Nama Anda</label>
-              <input id="cust-name" {...FIELDS.openSession.guestName} className={inputCls} placeholder="Nama Anda (opsional)" value={guestName} onChange={(e) => setGuestName(e.target.value)} />
+              <input id="cust-name" {...FIELDS.openSession.guestName} className={inputCls} placeholder={tr(lang, "yourName")} value={guestName} onChange={(e) => setGuestName(e.target.value)} />
               <button className={`${btnGreen} whitespace-nowrap`} onClick={startSession} disabled={openSession.isPending}>
-                Mulai Pesan di {table.label}
+                {tr(lang, "startOrder")} {table.label}
               </button>
             </div>
           </div>
@@ -836,7 +992,7 @@ function CustomerView({ data, token }: { data: CustomerState; token: string }) {
         {/* Panggil Pelayan (v1.3.0) — tampil saat sesi meja aktif */}
         {sessionId && (
           <div className="mt-3 border-t border-dashed border-[var(--border)] pt-3">
-            <p className="text-sm font-bold">Butuh bantuan pelayan? 🛎️</p>
+            <p className="text-sm font-bold">{tr(lang, "needHelp")}</p>
             <div className="mt-2 flex flex-wrap gap-2">
               {["panggil", "tambah", "bill"].map((type) => {
                 const sent = pendingCalls.some((c: any) => c.type === type);
@@ -863,9 +1019,9 @@ function CustomerView({ data, token }: { data: CustomerState; token: string }) {
 
       {/* Tabs */}
       <div className="mt-4 flex gap-2">
-        <button onClick={() => setTab("menu")} aria-pressed={tab === "menu"} className={`rounded-full px-4 py-2 text-sm font-bold ${tab === "menu" ? "bg-[var(--accent-dark)] text-white" : "bg-white border border-[var(--border)]"}`}>Menu</button>
+        <button onClick={() => setTab("menu")} aria-pressed={tab === "menu"} className={`rounded-full px-4 py-2 text-sm font-bold ${tab === "menu" ? "bg-[var(--accent-dark)] text-white" : "bg-white border border-[var(--border)]"}`}>{tr(lang, "menu")}</button>
         <button onClick={() => setTab("pesanan")} aria-pressed={tab === "pesanan"} className={`rounded-full px-4 py-2 text-sm font-bold ${tab === "pesanan" ? "bg-[var(--accent-dark)] text-white" : "bg-white border border-[var(--border)]"}`}>
-          Pesanan Saya {myOrders.length > 0 && `(${myOrders.length})`}
+          {tr(lang, "myOrders")} {myOrders.length > 0 && `(${myOrders.length})`}
         </button>
       </div>
 
@@ -873,17 +1029,20 @@ function CustomerView({ data, token }: { data: CustomerState; token: string }) {
         <>
           <div className="mt-3 flex gap-2">
             <label className="sr-only" htmlFor="search-menu">Cari menu</label>
-            <input id="search-menu" className={inputCls} placeholder="🔍 Cari menu…" value={query} onChange={(e) => setQuery(e.target.value)} />
+            <input id="search-menu" className={inputCls} placeholder={tr(lang, "searchMenu")} value={query} onChange={(e) => setQuery(e.target.value)} />
           </div>
           <div className="mt-3 flex flex-wrap gap-2" role="tablist" aria-label="Kategori menu">
-            <button onClick={() => setCat("semua")} aria-pressed={cat === "semua"} className={`rounded-full px-3 py-1.5 text-[13px] font-bold ${cat === "semua" ? "bg-[var(--accent)] text-white" : "bg-white border border-[var(--border)]"}`}>Semua</button>
+            <button onClick={() => setCat("semua")} aria-pressed={cat === "semua"} className={`rounded-full px-3 py-1.5 text-[13px] font-bold ${cat === "semua" ? "bg-[var(--accent)] text-white" : "bg-white border border-[var(--border)]"}`}>{tr(lang, "all")}</button>
+            {Object.entries(TAG_META).map(([k, m]) => (
+              <button key={k} onClick={() => setTagFilter(tagFilter === k ? "semua" : k)} aria-pressed={tagFilter === k} className={`rounded-full px-3 py-1.5 text-[13px] font-bold ${tagFilter === k ? "bg-[var(--accent-dark)] text-white" : "bg-white border border-[var(--border)]"}`}>{m.icon} {lang === "en" ? m.en : m.id}</button>
+            ))}
             {data.categories.map((c) => (
               <button key={c.id} onClick={() => setCat(c.id)} aria-pressed={cat === c.id} className={`rounded-full px-3 py-1.5 text-[13px] font-bold ${cat === c.id ? "bg-[var(--accent)] text-white" : "bg-white border border-[var(--border)]"}`}>{c.name}</button>
             ))}
           </div>
 
           {filtered.length === 0 ? (
-            <p className="py-14 text-center text-sm text-[var(--dim)]">Tidak ada menu yang cocok dengan pencarian Anda.</p>
+            <p className="py-14 text-center text-sm text-[var(--dim)]">{tr(lang, "noMenu")}</p>
           ) : (
             <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
               {filtered.map((p) => (
@@ -891,11 +1050,12 @@ function CustomerView({ data, token }: { data: CustomerState; token: string }) {
                   <button className="block w-full text-left" onClick={() => setDetail(p)} aria-label={`Lihat detail ${p.name}`}>
                     <div className="relative">
                       <ProductImg p={p} className="h-28 w-full object-cover" />
-                      {p.isPopular && <span className="absolute left-2 top-2 rounded-full bg-amber-400 px-2 py-0.5 text-[10px] font-extrabold text-amber-900">⭐ Favorit</span>}
-                      {!p.isAvailable && <span className="absolute inset-0 flex items-center justify-center bg-black/50 text-sm font-bold text-white">Habis</span>}
+                      <span className="absolute right-2 top-2 rounded-full bg-black/55 px-2 py-0.5 text-[11px] font-bold text-white" aria-hidden>🔍</span>
+                      {!p.isAvailable && <span className="absolute inset-0 flex items-center justify-center bg-black/50 text-sm font-bold text-white">{tr(lang, "soldOut")}</span>}
                     </div>
                     <div className="p-3">
                       <h3 className="text-sm font-bold leading-snug">{p.name}</h3>
+                      <span className="mt-1 block"><TagBadges p={p} lang={lang} /></span>
                       <p className="mt-0.5 line-clamp-2 text-xs text-[var(--dim)]">{p.description}</p>
                       <p className="mt-1.5 text-sm font-extrabold text-[var(--accent)]">{rp(p.price)}</p>
                     </div>
@@ -906,7 +1066,7 @@ function CustomerView({ data, token }: { data: CustomerState; token: string }) {
                       disabled={!p.isAvailable || !s.isOpen}
                       onClick={() => setDetail(p)}
                     >
-                      + Tambah
+                      {tr(lang, "add")}
                     </button>
                   </div>
                 </article>
@@ -921,12 +1081,12 @@ function CustomerView({ data, token }: { data: CustomerState; token: string }) {
           {myOrders.length === 0 ? (
             <div className="rounded-3xl border border-dashed border-[var(--border)] bg-white py-14 text-center">
               <p className="text-4xl" aria-hidden>🧾</p>
-              <p className="mt-2 font-semibold">Belum ada pesanan</p>
-              <p className="text-sm text-[var(--dim)]">Pesanan yang Anda buat di sesi ini akan muncul di sini untuk dilacak.</p>
+              <p className="mt-2 font-semibold">{tr(lang, "noOrders")}</p>
+              <p className="text-sm text-[var(--dim)]">{tr(lang, "noOrdersNote")}</p>
             </div>
           ) : (
             myOrders.map((o) => (
-              <OrderCard key={o.id} order={o} onPay={() => setPayOrder(o)} showPay />
+              <OrderCard key={o.id} order={o} onPay={() => setPayOrder(o)} showPay lang={lang} reviewed={reviewedOrderIds.has(o.id)} onReview={() => setReviewOrder(o)} />
             ))
           )}
         </div>
@@ -939,14 +1099,21 @@ function CustomerView({ data, token }: { data: CustomerState; token: string }) {
           className="fixed bottom-4 left-1/2 z-40 flex w-[calc(100%-2rem)] max-w-3xl -translate-x-1/2 items-center justify-between rounded-2xl bg-[var(--accent)] px-5 py-3.5 font-bold text-white shadow-xl"
           aria-label={`Lihat keranjang, ${cartCount} item, total ${rp(t.total)}`}
         >
-          <span>🛒 {cartCount} item</span>
+          <span>🛒 {cartCount} {tr(lang, "items")}</span>
           <span className="tnum">{rp(t.total)}</span>
-          <span>Lihat Keranjang →</span>
+          <span>{tr(lang, "viewCart")}</span>
         </button>
       )}
 
+      {zoomProduct && <ImageZoomModal p={zoomProduct} onClose={() => setZoomProduct(null)} />}
+      {reviewOrder && (
+        <ReviewModal order={reviewOrder} lang={lang} busy={submitReview.isPending} onClose={() => setReviewOrder(null)}
+          onSubmit={(rating, comment) => submitReview.mutate({ qrToken: token, orderId: reviewOrder.id, rating, comment, guestName: guestName || undefined }, { onSuccess: () => { setReviewOrder(null); toast(lang === "en" ? "Thank you for your review! ⭐" : "Terima kasih atas ulasannya! ⭐"); } })} />
+      )}
       {detail && (
         <ProductDetailModal
+          lang={lang}
+          onZoom={() => setZoomProduct(detail)}
           product={detail}
           onClose={() => setDetail(null)}
           onAdd={(line) => {
@@ -998,14 +1165,41 @@ function CustomerView({ data, token }: { data: CustomerState; token: string }) {
   );
 }
 
+/* Rating & ulasan setelah bayar (v1.4.0, fitur 8): modal bintang 1–5 +
+   komentar. Server hanya menerima ulasan untuk pesanan LUNAS milik meja
+   token ini, satu kali per pesanan (lihat submitReview di server). */
+function ReviewModal({ order, lang, busy, onClose, onSubmit }: { order: Order; lang: Lang; busy: boolean; onClose: () => void; onSubmit: (rating: number, comment: string) => void }) {
+  const [rating, setRating] = useState(5);
+  const [comment, setComment] = useState("");
+  const en = lang === "en";
+  return (
+    <Modal title={en ? `Review #${order.code}` : `Ulasan #${order.code}`} onClose={onClose}>
+      <p className="text-center text-sm text-[var(--dim)]">{en ? "How was your meal? Tap the stars:" : "Gimana makanannya? Ketuk bintangnya:"}</p>
+      <div className="mt-2 flex justify-center gap-1" role="radiogroup" aria-label="Rating">
+        {[1, 2, 3, 4, 5].map((n) => (
+          <button key={n} role="radio" aria-checked={rating === n} aria-label={`${n} bintang`} onClick={() => setRating(n)} className={`text-4xl leading-none ${n <= rating ? "text-amber-400" : "text-stone-300"}`}>★</button>
+        ))}
+      </div>
+      <p className="mt-1 text-center text-sm font-bold">{["", en ? "Poor" : "Kurang", en ? "Fair" : "Biasa", en ? "Good" : "Lumayan", en ? "Great" : "Enak", en ? "Excellent!" : "Mantap!"][rating]}</p>
+      <label className="mt-3 block text-sm font-bold" htmlFor="review-comment">{en ? "Comment (optional)" : "Komentar (opsional)"}</label>
+      <textarea id="review-comment" className={`${inputCls} mt-1`} rows={3} maxLength={500} placeholder={en ? "Tasty food, friendly waiter…" : "Makanannya enak, pelayannya ramah…"} value={comment} onChange={(e) => setComment(e.target.value)} />
+      <button className={`${btnGreen} mt-3 w-full !py-3`} disabled={busy} onClick={() => onSubmit(rating, comment)}>{busy ? (en ? "Sending…" : "Mengirim…") : (en ? "Send Review ⭐" : "Kirim Ulasan ⭐")}</button>
+    </Modal>
+  );
+}
+
 function ProductDetailModal({
   product,
   onClose,
   onAdd,
+  lang = "id",
+  onZoom,
 }: {
   product: Product;
   onClose: () => void;
   onAdd: (line: CartLine) => void;
+  lang?: Lang;
+  onZoom?: () => void;
 }) {
   const [variant, setVariant] = useState(product.variants[0]?.name ?? "");
   const [addons, setAddons] = useState<string[]>([]);
@@ -1018,8 +1212,12 @@ function ProductDetailModal({
     product.addons.filter((a) => addons.includes(a.name)).reduce((s, a) => s + a.price, 0);
   return (
     <Modal title={product.name} onClose={onClose}>
-      <ProductImg p={product} className="h-52 w-full rounded-2xl object-cover" />
-      <p className="mt-3 text-sm text-[var(--dim)]">{product.description}</p>
+      <button className="relative block w-full" onClick={onZoom} aria-label={lang === "en" ? `Enlarge photo of ${product.name}` : `Perbesar foto ${product.name}`}>
+        <ProductImg p={product} className="h-52 w-full rounded-2xl object-cover" />
+        <span className="absolute bottom-2 right-2 rounded-full bg-black/55 px-2.5 py-1 text-[11px] font-bold text-white">🔍 {lang === "en" ? "Tap to zoom" : "Ketuk untuk zoom"}</span>
+      </button>
+      <span className="mt-3 block"><TagBadges p={product} lang={lang} /></span>
+      <p className="mt-2 text-sm text-[var(--dim)]">{product.description}</p>
       <p className="mt-1 text-xl font-extrabold text-[var(--accent)]">{rp(product.price)}</p>
       {product.variants.length > 0 && (
         <fieldset className="mt-4">
@@ -1053,8 +1251,20 @@ function ProductDetailModal({
           </div>
         </fieldset>
       )}
-      <label className="mt-4 block text-sm font-bold" htmlFor="item-note">Catatan Khusus</label>
-      <input id="item-note" {...FIELDS.createOrder.items.note} className={`${inputCls} mt-1`} placeholder="Contoh: tidak pedas" value={note} onChange={(e) => setNote(e.target.value)} />
+      <fieldset className="mt-4">
+        <legend className="text-sm font-bold">{lang === "en" ? "Quick Notes (spice level, etc.)" : "Catatan Cepat (level pedas, dll.)"}</legend>
+        <div className="mt-2 flex flex-wrap gap-1.5">
+          {NOTE_CHIPS.map((c) => {
+            const label = lang === "en" ? c.en : c.id;
+            const active = note.split(", ").includes(c.id);
+            return (
+              <button key={c.id} type="button" aria-pressed={active} onClick={() => setNote((prev) => { const parts = prev.split(", ").filter(Boolean); return parts.includes(c.id) ? parts.filter((x) => x !== c.id).join(", ") : [...parts, c.id].join(", "); })} className={`rounded-full px-3 py-1.5 text-[12px] font-bold ${active ? "bg-[var(--accent)] text-white" : "bg-white border border-[var(--border)]"}`}>{label}</button>
+            );
+          })}
+        </div>
+      </fieldset>
+      <label className="mt-4 block text-sm font-bold" htmlFor="item-note">{lang === "en" ? "Special Note" : "Catatan Khusus"}</label>
+      <input id="item-note" {...FIELDS.createOrder.items.note} className={`${inputCls} mt-1`} placeholder={lang === "en" ? "Example: no onion, sauce on the side" : "Contoh: tanpa bawang, kuah dipisah"} value={note} onChange={(e) => setNote(e.target.value)} />
       <div className="mt-4 flex items-center gap-3">
         <div className="flex items-center gap-2">
           <button aria-label="Kurangi jumlah" className="h-9 w-9 rounded-full bg-[var(--surface-alt)] text-lg font-bold" onClick={() => setQty((q) => Math.max(1, q - 1))}>−</button>
@@ -1156,7 +1366,7 @@ function CartModal({
 }
 
 const TRACK_STEPS = ["pending", "confirmed", "preparing", "ready", "delivering", "served"];
-function OrderCard({ order, onPay, showPay }: { order: Order; onPay?: () => void; showPay?: boolean }) {
+function OrderCard({ order, onPay, showPay, lang = "id", reviewed, onReview }: { order: Order; onPay?: () => void; showPay?: boolean; lang?: Lang; reviewed?: boolean; onReview?: () => void }) {
   const stepIdx = TRACK_STEPS.indexOf(order.status);
   return (
     <article className="rounded-3xl border border-[var(--border)] bg-white p-4">
@@ -1174,7 +1384,15 @@ function OrderCard({ order, onPay, showPay }: { order: Order; onPay?: () => void
           </li>
         ))}
       </ul>
-      {order.note && <p className="mt-1 text-xs italic text-[var(--dim)]">Catatan: {order.note}</p>}
+      {order.note && <p className="mt-1 text-xs italic text-[var(--dim)]">{tr(lang, "noteLabel")}: {order.note}</p>}
+      {/* Lacak status (v1.4.0, fitur 4): banner status berbahasa sederhana
+          + jam dibuat; langkah rinci ada di garis kemajuan di bawah. Data
+          menyegarkan otomatis tiap 4 detik dari server. */}
+      {order.status !== "cancelled" && (
+        <p className="mt-2 rounded-xl bg-[var(--accent-soft)] px-3 py-2 text-sm font-bold text-[var(--accent-dark)]" role="status">
+          📍 {tr(lang, `status_${order.status}`)} <span className="font-semibold text-[var(--dim)]">• {jam(order.createdAt)}</span>
+        </p>
+      )}
       {order.status === "cancelled" && <p className="mt-1 text-xs font-semibold text-red-600">Dibatalkan: {order.cancelReason}</p>}
       {order.status !== "cancelled" && (
         <ol className="mt-3 flex items-center gap-1" aria-label="Kemajuan pesanan">
@@ -1193,13 +1411,18 @@ function OrderCard({ order, onPay, showPay }: { order: Order; onPay?: () => void
         <span className="tnum font-extrabold">{rp(order.total)}</span>
       </div>
       {showPay && order.paymentStatus === "unpaid" && order.status !== "cancelled" && (
-        <button className={`${btnGreen} mt-2 w-full`} onClick={onPay}>Bayar Sekarang</button>
+        <button className={`${btnGreen} mt-2 w-full`} onClick={onPay}>{tr(lang, "payNow")}</button>
       )}
       {order.paymentStatus === "paid" && (
         <p className="mt-2 rounded-xl bg-[var(--accent-soft)] px-3 py-2 text-center text-sm font-bold text-[var(--accent-dark)]">
-          ✓ Pesanan Berhasil Dibayar{order.paymentMethod ? ` via ${order.paymentMethod.toUpperCase()}` : ""}
+          {tr(lang, "paidOk")}{order.paymentMethod ? ` ${tr(lang, "via")} ${order.paymentMethod.toUpperCase()}` : ""}
         </p>
       )}
+      {showPay && order.paymentStatus === "paid" && order.status !== "cancelled" && (reviewed ? (
+        <p className="mt-2 text-center text-sm font-bold text-amber-600">{tr(lang, "reviewed")}</p>
+      ) : onReview ? (
+        <button className="mt-2 w-full rounded-xl bg-amber-400 px-4 py-2 text-sm font-extrabold text-amber-950" onClick={onReview}>{tr(lang, "giveReview")}</button>
+      ) : null)}
     </article>
   );
 }
@@ -1810,11 +2033,15 @@ function CashierView({ data, actorName }: { data: State; actorName?: string }) {
       {receipt && (
         <Modal title={`Struk #${receipt.code}`} onClose={() => setReceipt(null)}>
           <pre className="overflow-x-auto rounded-2xl bg-[var(--surface-alt)] p-4 font-mono text-[13px] leading-relaxed">{receiptText(receipt)}</pre>
-          <div className="mt-3 flex gap-2">
-            <button className={`${btnGreen} flex-1`} onClick={() => downloadText(`struk-${receipt.code}.txt`, receiptText(receipt))}>⬇️ Unduh Struk</button>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <button className={`${btnGreen} flex-1`} onClick={() => printThermalReceipt(receipt, s, "80")}>🖨️ Cetak Thermal 80mm</button>
+            <button className={`${btnDark} flex-1`} onClick={() => printThermalReceipt(receipt, s, "58")}>🖨️ Cetak Thermal 58mm</button>
+          </div>
+          <div className="mt-2 flex gap-2">
+            <button className={`${btnGhost} flex-1`} onClick={() => downloadText(`struk-${receipt.code}.txt`, receiptText(receipt))}>⬇️ Unduh Struk (.txt)</button>
             <button className={btnGhost} onClick={() => setReceipt(null)}>Tutup</button>
           </div>
-          <p className="mt-2 text-center text-[11px] text-[var(--dim)]">Untuk mencetak, unduh struk lalu cetak dari perangkat Anda.</p>
+          <p className="mt-2 text-center text-[11px] text-[var(--dim)]">Cetak thermal (v1.4.0): tombol di atas membuka dialog print dengan lebar kertas 58mm/80mm — pilih printer thermal Bluetooth/USB yang sudah terhubung/di-pair di perangkat ini sebagai printer sistem, lalu Cetak. Tidak perlu driver tambahan di aplikasi.</p>
         </Modal>
       )}
     </div>
@@ -2037,17 +2264,21 @@ function AdminMenu({ data }: { data: State }) {
   const [imageKey, setImageKey] = useState<string>("");
   const [available, setAvailable] = useState(true);
   const [popular, setPopular] = useState(false);
+  // v1.4.0 — HPP/biaya modal + label menu, diatur sebaris dengan nama & harga
+  const [costPrice, setCostPrice] = useState("");
+  const [tags, setTags] = useState<string[]>([]);
   const [variants, setVariants] = useState<OptRow[]>([]);
   const [addons, setAddons] = useState<OptRow[]>([]);
 
   const openEdit = (p: Product | "new") => {
     if (p === "new") {
       setName(""); setDesc(""); setPrice(""); setCatId(data.categories[0]?.id ?? "");
-      setImageKey(""); setAvailable(true); setPopular(false);
+      setImageKey(""); setAvailable(true); setPopular(false); setCostPrice(""); setTags([]);
       setVariants([{ name: "Reguler", price: "0" }]); setAddons([]);
     } else {
       setName(p.name); setDesc(p.description); setPrice(String(p.price)); setCatId(p.categoryId);
       setImageKey(p.imageKey ?? ""); setAvailable(p.isAvailable); setPopular(p.isPopular);
+      setCostPrice(String((p as any).costPrice ?? 0)); setTags((p as any).tags ?? []);
       setVariants(p.variants.map((v) => ({ name: v.name, price: String(v.priceDelta) })));
       setAddons(p.addons.map((a) => ({ name: a.name, price: String(a.price) })));
     }
@@ -2063,6 +2294,8 @@ function AdminMenu({ data }: { data: State }) {
         name: name.trim(),
         description: desc,
         price: Number(price),
+        costPrice: Math.max(0, Number(costPrice) || 0),
+        tags,
         imageKey: imageKey || null,
         isAvailable: available,
         isPopular: popular,
@@ -2113,7 +2346,7 @@ function AdminMenu({ data }: { data: State }) {
           <thead>
             <tr className="border-b border-[var(--border)] text-xs uppercase tracking-wide text-[var(--dim)]">
               <th className="px-4 py-3">Produk</th><th className="px-4 py-3">Kategori</th>
-              <th className="px-4 py-3 text-right">Harga</th><th className="px-4 py-3">Status</th>
+              <th className="px-4 py-3 text-right">Harga</th><th className="px-4 py-3 text-right">HPP</th><th className="px-4 py-3 text-right">Margin</th><th className="px-4 py-3">Status</th>
               <th className="px-4 py-3 text-right">Terjual</th><th className="px-4 py-3">Aksi</th>
             </tr>
           </thead>
@@ -2125,6 +2358,8 @@ function AdminMenu({ data }: { data: State }) {
                 </td>
                 <td className="px-4 py-2.5">{data.categories.find((c) => c.id === p.categoryId)?.name ?? "—"}</td>
                 <td className="tnum px-4 py-2.5 text-right font-semibold">{rp(p.price)}</td>
+                <td className="tnum px-4 py-2.5 text-right text-[var(--dim)]">{(p as any).costPrice ? rp((p as any).costPrice) : "—"}</td>
+                <td className="tnum px-4 py-2.5 text-right">{(p as any).costPrice ? <span className={(p.price - (p as any).costPrice) >= 0 ? "font-semibold text-green-700" : "font-semibold text-red-600"}>{rp(p.price - (p as any).costPrice)} ({p.price ? Math.round(((p.price - (p as any).costPrice) / p.price) * 100) : 0}%)</span> : <span className="text-[var(--dim)]">atur HPP →</span>}</td>
                 <td className="px-4 py-2.5">
                   {!p.isActive ? <span className="font-semibold text-stone-500">Nonaktif</span> : p.isAvailable ? <span className="font-semibold text-green-700">Tersedia</span> : <span className="font-semibold text-red-600">Habis</span>}
                 </td>
@@ -2152,7 +2387,17 @@ function AdminMenu({ data }: { data: State }) {
         <Modal title={editing === "new" ? "Tambah Produk" : `Edit: ${editing.name}`} onClose={() => setEditing(null)} wide>
           <div className="grid gap-3 sm:grid-cols-2">
             <div><label className="block text-sm font-bold" htmlFor="p-name">Nama Produk</label><input id="p-name" {...FIELDS.upsertProduct.name} className={`${inputCls} mt-1`} value={name} onChange={(e) => setName(e.target.value)} /></div>
-            <div><label className="block text-sm font-bold" htmlFor="p-price">Harga (Rp)</label><input id="p-price" {...FIELDS.upsertProduct.price} className={`${inputCls} tnum mt-1`} value={price} onChange={(e) => setPrice(e.target.value)} /></div>
+            <div><label className="block text-sm font-bold" htmlFor="p-price">Harga Jual (Rp)</label><input id="p-price" {...FIELDS.upsertProduct.price} className={`${inputCls} tnum mt-1`} value={price} onChange={(e) => setPrice(e.target.value)} /></div>
+            <div><label className="block text-sm font-bold" htmlFor="p-cost">HPP / Biaya Modal per Porsi (Rp)</label><input id="p-cost" {...FIELDS.upsertProduct.costPrice} className={`${inputCls} tnum mt-1`} value={costPrice} onChange={(e) => setCostPrice(e.target.value)} placeholder="0" />
+              <p className="mt-1 text-xs text-[var(--dim)]">{Number(price) > 0 && Number(costPrice) >= 0 ? <>Margin per porsi: <strong className={(Number(price) - Number(costPrice)) >= 0 ? "text-green-700" : "text-red-600"}>{rp(Number(price) - (Number(costPrice) || 0))} ({Math.round(((Number(price) - (Number(costPrice) || 0)) / Number(price)) * 100)}%)</strong> — dipakai Laporan Laba Kotor.</> : "Isi HPP supaya laba kotor menu ini bisa dihitung di Laporan."}</p>
+            </div>
+            <div><span className="block text-sm font-bold">Label Menu (untuk pelanggan)</span>
+              <div className="mt-1.5 flex flex-wrap gap-1.5">
+                {Object.entries(TAG_META).map(([k, m]) => (
+                  <button key={k} type="button" aria-pressed={tags.includes(k)} onClick={() => setTags((prev) => prev.includes(k) ? prev.filter((x) => x !== k) : [...prev, k])} className={`rounded-full px-3 py-1.5 text-[12px] font-bold ${tags.includes(k) ? "bg-[var(--accent)] text-white" : "bg-white border border-[var(--border)]"}`}>{m.icon} {m.id}</button>
+                ))}
+              </div>
+            </div>
             <div><label className="block text-sm font-bold" htmlFor="p-cat">Kategori</label>
               <select id="p-cat" className={`${inputCls} mt-1`} value={catId} onChange={(e) => setCatId(e.target.value)}>
                 {data.categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
@@ -2397,6 +2642,25 @@ function AdminReports({ data }: { data: State }) {
   const revenue = paidOrders.reduce((s, o) => s + o.total, 0);
   const taxTotal = paidOrders.reduce((s, o) => s + o.taxAmount, 0);
   const serviceTotal = paidOrders.reduce((s, o) => s + o.serviceAmount, 0);
+  // Laba kotor (v1.4.0, fitur 38): dari pesanan LUNAS pada periode ini.
+  // HPP per item memakai snapshot HPP saat pesanan dibuat (unitCost);
+  // data lama tanpa snapshot memakai HPP produk saat ini.
+  const profitRows = (() => {
+    const map = new Map<string, { name: string; qty: number; revenue: number; cost: number }>();
+    for (const o of paidOrders) for (const i of o.items) {
+      const prod: any = data.products.find((x) => x.id === i.productId);
+      const unitCost = (i as any).unitCost || prod?.costPrice || 0;
+      const cur = map.get(i.productId ?? i.productName) ?? { name: i.productName, qty: 0, revenue: 0, cost: 0 };
+      cur.qty += i.qty; cur.revenue += i.lineTotal; cur.cost += unitCost * i.qty;
+      map.set(i.productId ?? i.productName, cur);
+    }
+    return [...map.values()].map((r) => ({ ...r, profit: r.revenue - r.cost, margin: r.revenue ? Math.round(((r.revenue - r.cost) / r.revenue) * 100) : 0 })).sort((a, b) => b.profit - a.profit);
+  })();
+  const totalCost = profitRows.reduce((s, r) => s + r.cost, 0);
+  const grossProfit = profitRows.reduce((s, r) => s + r.profit, 0);
+  const grossMargin = (totalCost + grossProfit) ? Math.round((grossProfit / (totalCost + grossProfit)) * 100) : 0;
+  const reviews: any[] = (data as any).reviews ?? [];
+  const avgRating = reviews.length ? (reviews.reduce((s, r) => s + r.rating, 0) / reviews.length) : 0;
   const byMethod = ["tunai", "qris"].map((m) => ({
     method: m,
     count: data.payments.filter((p) => p.method === m && p.status === "success" && inRange(p.createdAt)).length,
@@ -2426,6 +2690,9 @@ function AdminReports({ data }: { data: State }) {
           { label: "Jumlah Pesanan", value: String(orders.length) },
           { label: "Pajak Terkumpul", value: rp(taxTotal) },
           { label: "Service Charge Terkumpul", value: rp(serviceTotal) },
+          { label: "Total HPP (pesanan lunas)", value: rp(totalCost) },
+          { label: `Laba Kotor (margin ${grossMargin}%)`, value: rp(grossProfit) },
+          { label: "Rating Pelanggan", value: reviews.length ? `⭐ ${avgRating.toFixed(1)} / 5 (${reviews.length} ulasan)` : "Belum ada ulasan" },
         ].map((k) => (
           <div key={k.label} className="rounded-2xl border border-[var(--border)] bg-white p-4">
             <p className="text-xs font-semibold text-[var(--dim)]">{k.label}</p>
@@ -2444,6 +2711,28 @@ function AdminReports({ data }: { data: State }) {
             </li>
           ))}
         </ul>
+      </section>
+      <section className="mt-4 rounded-3xl border border-[var(--border)] bg-white p-4" aria-label="Laporan laba kotor per menu">
+        <h4 className="font-extrabold">💰 Laporan Laba Kotor per Menu (periode ini, pesanan lunas)</h4>
+        <p className="mt-1 text-xs text-[var(--dim)]">Pendapatan di bawah adalah total baris item (sebelum pajak/service). HPP diatur per menu di Admin → Menu, sebaris dengan nama &amp; harga. Menu tanpa HPP (Rp 0) akan terlihat labanya 100% — isi HPP-nya dulu supaya akurat.</p>
+        {profitRows.length === 0 ? <p className="py-4 text-center text-sm text-[var(--dim)]">Belum ada pesanan lunas pada periode ini.</p> : (
+          <div className="mt-2 overflow-x-auto">
+            <table className="w-full min-w-[560px] text-left text-sm">
+              <thead><tr className="border-b border-[var(--border)] text-xs uppercase text-[var(--dim)]"><th className="py-2 pr-3">Menu</th><th className="py-2 pr-3 text-right">Qty</th><th className="py-2 pr-3 text-right">Pendapatan Item</th><th className="py-2 pr-3 text-right">Total HPP</th><th className="py-2 pr-3 text-right">Laba Kotor</th><th className="py-2 text-right">Margin</th></tr></thead>
+              <tbody>{profitRows.map((r) => (
+                <tr key={r.name} className="border-b border-[var(--border)] last:border-0"><td className="py-2 pr-3 font-semibold">{r.name}</td><td className="tnum py-2 pr-3 text-right">{r.qty}</td><td className="tnum py-2 pr-3 text-right">{rp(r.revenue)}</td><td className="tnum py-2 pr-3 text-right text-[var(--dim)]">{rp(r.cost)}</td><td className={`tnum py-2 pr-3 text-right font-bold ${r.profit >= 0 ? "text-green-700" : "text-red-600"}`}>{rp(r.profit)}</td><td className="tnum py-2 text-right">{r.margin}%</td></tr>
+              ))}</tbody>
+            </table>
+          </div>
+        )}
+      </section>
+      <section className="mt-4 rounded-3xl border border-[var(--border)] bg-white p-4" aria-label="Ulasan pelanggan">
+        <h4 className="font-extrabold">⭐ Rating &amp; Ulasan Pelanggan {reviews.length ? `— rata-rata ${avgRating.toFixed(1)}/5 dari ${reviews.length} ulasan` : ""}</h4>
+        {reviews.length === 0 ? <p className="py-4 text-center text-sm text-[var(--dim)]">Belum ada ulasan. Pelanggan bisa memberi rating setelah pesanannya lunas, dari tab Pesanan Saya di halaman QR.</p> : (
+          <ul className="mt-2 divide-y divide-[var(--border)]">{reviews.slice(0, 10).map((r) => (
+            <li key={r.id} className="py-2 text-sm"><span className="text-amber-500" aria-label={`${r.rating} dari 5 bintang`}>{"★".repeat(r.rating)}{"☆".repeat(5 - r.rating)}</span> <strong>#{r.orderCode}</strong> <span className="text-[var(--dim)]">• {r.tableLabel}{r.guestName ? ` • ${r.guestName}` : ""} • {tgl(r.createdAt)} {jam(r.createdAt)}</span>{r.comment && <p className="mt-0.5 italic text-[var(--dim)]">“{r.comment}”</p>}</li>
+          ))}</ul>
+        )}
       </section>
       <section className="mt-4 rounded-3xl border border-[var(--border)] bg-white p-4" aria-label="Produk terlaris pada periode">
         <h4 className="font-extrabold">Produk Terlaris (semua periode tercatat)</h4>
