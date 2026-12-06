@@ -12,6 +12,33 @@ Panduan deploy ke **Vercel** ada di file terpisah: **`PANDUAN-VERCEL.md`**
 (full-stack satu domain, dengan catatan jujur soal data sementara di
 Vercel).
 
+> **Perubahan v1.6.1 — perbaikan responsivitas & ketepatan visual
+> halaman pelanggan di HP (dari uji langsung pemilik di ponselnya):**
+> Wadah halaman pelanggan kini **maks 480px di tengah** dengan padding
+> samping konsisten **16px** dan **tanpa luapan horizontal**. Kepala
+> halaman jadi **satu baris** (avatar + nama/tagline, tombol ID/EN kecil
+> di kanan); status buka + alamat dilipat ke satu baris kecil. **Blok
+> kartu sesi meja yang besar dibuang** — diganti **satu baris ramping**
+> (chip meja + input nama kecil + tombol **Mulai**) karena referensi
+> tidak punya blok seperti itu; fungsi & validasi mulai sesi sama.
+> Baris pencarian **tidak pernah membungkus** (kolom cari `flex:1
+> min-width:0`, tombol filter tetap 44×44 di sampingnya). Baris **Menu
+> Populer** kini kartu **lebar tetap 154px** yang bergeser menyamping
+> dengan **scroll-snap** (±2,3 kartu terlihat di layar 390px), bukan
+> menyempit 3 sebaris. Kartu menu: **foto rasio 4/3 `object-fit: cover`**
+> untuk semua kartu, **nama dibatasi 2 baris** dengan tinggi cadangan,
+> baris harga + tombol **+** selalu rata di dasar kartu — semua kartu
+> sama tinggi. **Navigasi bawah pil** diperbaiki: lebar `min(92vw,
+> 430px)`, 4 item **rata terbagi (flex:1)** dengan ikon + label kecil
+> yang sejajar, sorotan item aktif tepat di tengah tombolnya, lencana
+> jumlah menempel di ikon keranjang, jarak ±14px dari tepi bawah +
+> `safe-area`, dan konten bawah diberi ruang agar tidak tertutup pil.
+> Bahasa bawaan pengunjung baru dipastikan **Bahasa Indonesia** (pilihan
+> tersimpan hanya dari ketukan tombol ID/EN pelanggan sendiri). Murni
+> tampilan client: **logika/API/database tidak berubah**, QR meja tidak
+> perlu dicetak ulang, tampilan staf tidak berubah, payment tetap
+> sandbox.
+>
 > **Perubahan v1.6.0 — rombak UI/UX halaman pelanggan mengikuti desain
 > referensi yang dipilih pemilik (aplikasi makanan merah-putih karya
 > @interface_vault), menggantikan tema Rasa Nusantara v1.5.0:**

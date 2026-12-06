@@ -82,6 +82,20 @@
 .cust-scroll-x { scrollbar-width: none; }
 .cust-scroll-x::-webkit-scrollbar { display: none; }
 
+/* v1.6.1 — disiplin mobile halaman pelanggan (perbaikan dari uji HP
+   pemilik: halaman TIDAK boleh meluap horizontal, baris Menu Populer
+   mengunci gulir per kartu (scroll-snap), dan nama menu dibatasi dua
+   baris agar semua kartu sama tinggi. */
+.cust-page { overflow-x: clip; }
+.cust-pop-row { scroll-snap-type: x mandatory; }
+.cust-pop-row > * { scroll-snap-align: start; }
+.cust-clamp2 {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
 @keyframes cust-rise {
   from { opacity: 0; transform: translateY(10px); }
   to { opacity: 1; transform: translateY(0); }

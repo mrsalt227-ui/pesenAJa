@@ -190,6 +190,10 @@ const L: Record<string, { id: string; en: string }> = {
   viaQr: { id: "lewat QR meja. Masukkan nama (opsional), lalu mulai pesan — pesanan langsung masuk ke dapur & kasir.", en: "via the table QR code. Enter your name (optional), then start ordering — orders go straight to the kitchen & cashier." },
   yourName: { id: "Nama Anda (opsional)", en: "Your name (optional)" },
   startOrder: { id: "Mulai Pesan di", en: "Start Ordering at" },
+  startShort: { id: "Mulai", en: "Start" },
+  nameShort: { id: "Nama (opsional)", en: "Name (optional)" },
+  cartShort: { id: "Keranjang", en: "Cart" },
+  ordersShort: { id: "Pesanan", en: "Orders" },
   needHelp: { id: "Butuh bantuan pelayan? 🛎️", en: "Need a waiter? 🛎️" },
   sent: { id: "Terkirim", en: "Sent" },
   callSent: { id: "Panggilanmu sudah masuk ke pelayan — mohon tunggu, pelayan sedang menuju mejamu.", en: "Your request reached our waiter — please wait, they are on their way." },
@@ -819,7 +823,10 @@ function CustomerGate({ token }: { token: string }) {
     }
   };
   return (
-    <div className="cust-page -mx-3 -mt-4 min-h-screen px-3 pb-6 pt-4 sm:-mx-4 sm:px-4">
+    <div className="cust-page -mx-3 -mt-4 min-h-screen pb-6 pt-4 sm:-mx-4">
+      {/* v1.6.1: wadah pelanggan selebar HP — maks 480px di tengah,
+          padding samping konsisten 16px (ala referensi). */}
+      <div className="mx-auto w-full max-w-[480px] px-4">
       {preview && (
         <div className="mb-3 flex flex-wrap items-center gap-2 rounded-[1.25rem] bg-[var(--cust-red)] px-4 py-2.5 text-sm text-white">
           <span>
@@ -863,6 +870,7 @@ function CustomerGate({ token }: { token: string }) {
       ) : (
         <CustomerView data={q.data} token={token} />
       )}
+      </div>
     </div>
   );
 }
@@ -893,9 +901,9 @@ function CustMenuCard({
   const soldOut = !p.isAvailable;
   return (
     <article className="cust-card cust-rise relative flex h-full flex-col overflow-hidden rounded-[20px]">
-      <div className="relative">
-        <button className="block w-full" onClick={onOpen} aria-label={`Lihat detail ${p.name}`}>
-          <ProductImg p={p} cust className={`h-32 w-full object-cover ${soldOut ? "opacity-60 grayscale" : ""}`} />
+      <div className="relative aspect-[4/3] overflow-hidden">
+        <button className="block h-full w-full" onClick={onOpen} aria-label={`Lihat detail ${p.name}`}>
+          <ProductImg p={p} cust className={`h-full w-full object-cover ${soldOut ? "opacity-60 grayscale" : ""}`} />
         </button>
         <button
           onClick={onToggleFav}
@@ -915,14 +923,16 @@ function CustMenuCard({
       </div>
       <div className="flex flex-1 flex-col p-3">
         <button className="text-left" onClick={onOpen}>
-          <h3 className="text-[15px] font-bold leading-snug text-[var(--cust-ink)]">{p.name}</h3>
+          <h3 className="cust-clamp2 min-h-[2.55em] text-[15px] font-bold leading-[1.28] text-[var(--cust-ink)]">{p.name}</h3>
         </button>
-        <p className="mt-0.5 text-xs text-[var(--cust-dim)]">{categoryName}</p>
-        <span className="mt-1.5 block"><TagBadges p={p} lang={lang} /></span>
-        {p.soldCount > 0 && (
-          <p className="mt-1 text-[11px] font-bold text-[var(--cust-red)]">🔥 {p.soldCount}× {tr(lang, "orderedTimes")}</p>
-        )}
-        <div className="mt-auto flex items-center justify-between gap-2 pt-2.5">
+        <p className="mt-0.5 truncate text-xs text-[var(--cust-dim)]">{categoryName}</p>
+        <div className="mt-1.5 flex min-h-[22px] flex-wrap items-center gap-1.5">
+          <TagBadges p={p} lang={lang} />
+          {p.soldCount > 0 && (
+            <span className="text-[11px] font-bold text-[var(--cust-red)]">🔥 {p.soldCount}× {tr(lang, "orderedTimes")}</span>
+          )}
+        </div>
+        <div className="mt-auto flex items-center justify-between gap-2 pt-2">
           <p className="tnum text-[15px] font-extrabold text-[var(--cust-red)]">{rp(p.price)}</p>
           <button
             className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-[var(--cust-red)] text-lg font-bold leading-none text-white disabled:opacity-40"
@@ -960,7 +970,12 @@ function CustomerView({ data, token }: { data: CustomerState; token: string }) {
   const [lastOrderId, setLastOrderId] = useState<string | null>(null);
   const [payOrder, setPayOrder] = useState<Order | null>(null);
   const [tab, setTab] = useState<"menu" | "pesanan">("menu");
-  // v1.4.0 — bahasa pelanggan (ID/EN), zoom foto, ulasan, filter label
+  // v1.4.0 — bahasa pelanggan (ID/EN), zoom foto, ulasan, filter label.
+  // v1.6.1: bahasa BAWAAN selalu Bahasa Indonesia ("id") — pengunjung baru
+  // tidak pernah langsung berbahasa Inggris. Pilihan tersimpan hanya
+  // dibaca bila pelanggan sendiri pernah mengetuk tombol ID/EN, dan
+  // localStorage "pa-cust-lang" HANYA ditulis di changeLang (saat tombol
+  // diketuk), tidak pernah otomatis.
   const [lang, setLang] = useState<Lang>(() => { try { return window.localStorage.getItem("pa-cust-lang") === "en" ? "en" : "id"; } catch { return "id"; } });
   const changeLang = (l: Lang) => { setLang(l); try { window.localStorage.setItem("pa-cust-lang", l); } catch { /* abaikan */ } };
   const [zoomProduct, setZoomProduct] = useState<Product | null>(null);
@@ -1107,63 +1122,72 @@ function CustomerView({ data, token }: { data: CustomerState; token: string }) {
 
   if (!s || !table) return null;
   return (
-    <div className="cust-rise mx-auto max-w-3xl pb-24">
-      {/* Kepala halaman — v1.6.0 MERAH PUTIH (referensi @interface_vault):
-          avatar resto bulat di kiri, status buka & ganti bahasa ID/EN di
-          kanan, lalu judul besar dua baris dengan SATU kata merah, dan
-          lencana meja merah. Hanya halaman pelanggan. */}
+    /* v1.6.1: akar tampilan pelanggan SENGAJA tanpa animasi transform
+       (cust-rise) — animasi transform pada leluhur merusak position:
+       fixed keturunannya (pil navigasi & modal jadi menempel di dasar
+       konten, bukan melayang di layar). Kartu tetap memakai cust-rise. */
+    <div className="w-full pb-32">
+      {/* Kepala halaman — v1.6.0 MERAH PUTIH (referensi @interface_vault),
+          diketatkan di v1.6.1: SATU baris kepala (avatar resto bulat +
+          nama/tagline di kiri, tombol bahasa ID/EN kecil di kanan), lalu
+          judul besar dua baris dengan SATU kata merah, dan satu baris
+          kecil status buka + alamat. Chip meja pindah ke bar sesi ramping
+          di bawahnya. Hanya halaman pelanggan. */}
       <header>
+        {/* v1.6.1: kepala halaman SATU baris ala referensi — avatar bulat
+            + nama & tagline resto di kiri, SATU elemen ringkas di kanan
+            (tombol bahasa ID/EN kecil, sepadan ikon lonceng referensi).
+            Status buka & alamat dilipat ke satu baris kecil di bawah
+            judul, bukan baris-baris terpisah. */}
         <div className="flex items-center gap-3">
           <img src={imgNasiGoreng} alt={s.restaurantName} className="h-11 w-11 shrink-0 rounded-full object-cover ring-2 ring-[var(--cust-red-soft)]" />
-          <div className="min-w-0">
-            <p className="truncate text-sm font-extrabold text-[var(--cust-ink)]">{s.restaurantName}</p>
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-[15px] font-extrabold text-[var(--cust-ink)]">{s.restaurantName}</p>
             <p className="truncate text-xs text-[var(--cust-dim)]">{s.tagline}</p>
           </div>
-          <div className="ml-auto flex shrink-0 flex-col items-end gap-1.5">
-            <span className={`rounded-full px-3 py-1 text-[11px] font-extrabold ${s.isOpen ? "bg-[var(--cust-red-soft)] text-[var(--cust-red-dark)]" : "bg-[var(--cust-red)] text-white"}`}>
-              {s.isOpen ? `● ${tr(lang, "open")} • ${s.openTime}–${s.closeTime}` : `● ${tr(lang, "closed")}`}
-            </span>
-            <span className="flex overflow-hidden rounded-full border border-[var(--cust-line)] bg-white text-[11px] font-extrabold" role="group" aria-label="Language / Bahasa">
-              <button onClick={() => changeLang("id")} aria-pressed={lang === "id"} className={`px-2.5 py-1 ${lang === "id" ? "bg-[var(--cust-red)] text-white" : "text-[var(--cust-dim)]"}`}>🇮🇩 ID</button>
-              <button onClick={() => changeLang("en")} aria-pressed={lang === "en"} className={`px-2.5 py-1 ${lang === "en" ? "bg-[var(--cust-red)] text-white" : "text-[var(--cust-dim)]"}`}>🇬🇧 EN</button>
-            </span>
-          </div>
+          <span className="flex shrink-0 overflow-hidden rounded-full border border-[var(--cust-line)] bg-white text-[10px] font-extrabold" role="group" aria-label="Language / Bahasa">
+            <button onClick={() => changeLang("id")} aria-pressed={lang === "id"} className={`px-2 py-1 ${lang === "id" ? "bg-[var(--cust-red)] text-white" : "text-[var(--cust-dim)]"}`}>ID</button>
+            <button onClick={() => changeLang("en")} aria-pressed={lang === "en"} className={`px-2 py-1 ${lang === "en" ? "bg-[var(--cust-red)] text-white" : "text-[var(--cust-dim)]"}`}>EN</button>
+          </span>
         </div>
-        <h1 className="mt-4 text-[30px] font-black leading-[1.12] tracking-tight text-[var(--cust-ink)]">
+        <h1 className="mt-3.5 text-[27px] font-black leading-[1.14] tracking-tight text-[var(--cust-ink)]">
           {tr(lang, "headingLine1")}<br />{tr(lang, "headingLine2Pre")} <span className="text-[var(--cust-red)]">{tr(lang, "headingRed")}</span>
         </h1>
-        <p className="mt-2.5 flex flex-wrap items-center gap-2 text-sm text-[var(--cust-dim)]">
-          <span className="rounded-full bg-[var(--cust-red)] px-3 py-1 text-xs font-extrabold text-white">🍽️ {table.label}</span>
-          <span>📍 {s.address}</span>
+        <p className="mt-2 flex items-center gap-1.5 text-xs text-[var(--cust-dim)]">
+          <span className={`shrink-0 font-bold ${s.isOpen ? "text-[var(--cust-red-dark)]" : "text-[var(--cust-red)]"}`}>{s.isOpen ? `● ${tr(lang, "open")} • ${s.openTime}–${s.closeTime}` : `● ${tr(lang, "closed")}`}</span>
+          <span aria-hidden>·</span>
+          <span className="truncate">📍 {s.address}</span>
         </p>
       </header>
 
-      {/* Sesi meja dari QR — meja terkunci oleh token, tidak dipilih manual */}
-      <section className="cust-card mt-4 rounded-[24px] p-4 sm:p-5">
+      {/* Sesi meja dari QR — meja terkunci oleh token, tidak dipilih
+          manual. v1.6.1: TIDAK lagi blok kartu besar (referensi tidak
+          punya blok seperti itu) — kini SATU baris ramping: chip meja +
+          input nama kecil + tombol "Mulai" merah ringkas (target tinggi
+          ≤ ±52px). Fungsi & validasi mulai sesi TIDAK berubah. */}
+      <section className="mt-3.5">
         {sessionId && myTable ? (
-          <div className="flex flex-wrap items-center gap-2 rounded-2xl bg-[var(--cust-red-soft)] px-3.5 py-2.5 text-sm ring-1 ring-[#f3b7c1]">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 rounded-full bg-[var(--cust-red-soft)] px-4 py-2.5 text-[13px] ring-1 ring-[#f3b7c1]">
             <span className="font-bold text-[var(--cust-red-dark)]">✓ {tr(lang, "sessionActive")}: {myTable.label}</span>
             <span className="text-[var(--cust-dim)]">{tr(lang, "sessionNote")}</span>
           </div>
         ) : (
-          <div>
-            <p className="text-base font-extrabold text-[var(--cust-ink)]">🍽️ {table.label}</p>
-            <p className="mt-1 text-sm leading-relaxed text-[var(--cust-dim)]">
-              {tr(lang, "connectedTo")} <strong className="text-[var(--cust-ink)]">{table.label}</strong> {tr(lang, "viaQr")}
-            </p>
-            <div className="mt-2.5 flex flex-col gap-2 sm:flex-row">
-              <label className="sr-only" htmlFor="cust-name">Nama Anda</label>
-              <input id="cust-name" {...FIELDS.openSession.guestName} className={inputCust} placeholder={tr(lang, "yourName")} value={guestName} onChange={(e) => setGuestName(e.target.value)} />
-              <button className={`${btnCust} whitespace-nowrap !px-5 !py-2.5`} onClick={startSession} disabled={openSession.isPending}>
-                {tr(lang, "startOrder")} {table.label}
-              </button>
-            </div>
-          </div>
+          <form
+            className="cust-card flex items-center gap-2 rounded-full py-1.5 pl-2 pr-1.5"
+            onSubmit={(e) => { e.preventDefault(); startSession(); }}
+          >
+            <span className="shrink-0 rounded-full bg-[var(--cust-red)] px-3 py-1.5 text-xs font-extrabold text-white">🍽️ {table.label}</span>
+            <label className="sr-only" htmlFor="cust-name">Nama Anda</label>
+            <input id="cust-name" {...FIELDS.openSession.guestName} className="min-w-0 flex-1 bg-transparent px-1 text-sm text-[var(--cust-ink)] outline-none placeholder:text-[var(--cust-dim)]" placeholder={tr(lang, "nameShort")} value={guestName} onChange={(e) => setGuestName(e.target.value)} />
+            <button type="submit" className={`${btnCust} shrink-0 whitespace-nowrap`} disabled={openSession.isPending} aria-label={`${tr(lang, "startOrder")} ${table.label}`}>
+              {tr(lang, "startShort")}
+            </button>
+          </form>
         )}
 
         {/* Panggil Pelayan (v1.3.0) — tampil saat sesi meja aktif */}
         {sessionId && (
-          <div className="mt-4 border-t border-dashed border-[var(--cust-line)] pt-3.5">
+          <div className="cust-card mt-3 rounded-[20px] p-3.5">
             <p className="text-[15px] font-extrabold text-[var(--cust-ink)]">{tr(lang, "needHelp")}</p>
             <p className="mt-0.5 text-xs text-[var(--cust-dim)]">{tr(lang, "callNote")}</p>
             <div className="mt-2 flex flex-wrap gap-2">
@@ -1195,9 +1219,11 @@ function CustomerView({ data, token }: { data: CustomerState; token: string }) {
           sampingnya (membuka filter label), lalu pil kategori geser. */}
       {tab === "menu" && (
         <>
-          <div className="mt-4 flex items-center gap-2">
+          <div className="mt-4 flex flex-nowrap items-center gap-2.5">
             <label className="sr-only" htmlFor="search-menu">Cari menu</label>
-            <input id="search-menu" className={`${inputCust} flex-1 shadow-[0_8px_20px_-12px_rgba(28,25,23,0.35)]`} placeholder={tr(lang, "searchMenu")} value={query} onChange={(e) => setQuery(e.target.value)} />
+            <div className="min-w-0 flex-1">
+              <input id="search-menu" className={`${inputCust} shadow-[0_8px_20px_-12px_rgba(28,25,23,0.35)]`} placeholder={tr(lang, "searchMenu")} value={query} onChange={(e) => setQuery(e.target.value)} />
+            </div>
             <button
               onClick={() => setFilterOpen((v) => !v)}
               aria-pressed={filterOpen}
@@ -1218,7 +1244,7 @@ function CustomerView({ data, token }: { data: CustomerState; token: string }) {
               ))}
             </div>
           )}
-          <div className="cust-scroll-x -mx-1 mt-3 flex gap-2 overflow-x-auto px-1 pb-1" role="tablist" aria-label="Kategori menu">
+          <div className="cust-scroll-x mt-3 flex gap-2 overflow-x-auto pb-1" role="tablist" aria-label="Kategori menu">
             <button onClick={() => setCat("semua")} aria-pressed={cat === "semua"} className={`whitespace-nowrap rounded-full px-4 py-2 text-[13px] font-bold ${cat === "semua" ? "bg-[var(--cust-red)] text-white shadow" : "bg-white text-[var(--cust-ink)] ring-1 ring-[var(--cust-line)]"}`}>{tr(lang, "all")}</button>
             {data.categories.map((c) => (
               <button key={c.id} onClick={() => setCat(c.id)} aria-pressed={cat === c.id} className={`whitespace-nowrap rounded-full px-4 py-2 text-[13px] font-bold ${cat === c.id ? "bg-[var(--cust-red)] text-white shadow" : "bg-white text-[var(--cust-ink)] ring-1 ring-[var(--cust-line)]"}`}>{c.name}</button>
@@ -1227,12 +1253,12 @@ function CustomerView({ data, token }: { data: CustomerState; token: string }) {
           {popular.length > 0 && cat === "semua" && tagFilter === "semua" && !query && !favOnly && (
             <section aria-label={tr(lang, "popularTitle")} className="mt-5">
               <div className="flex items-baseline justify-between gap-2">
-                <h3 className="text-lg font-extrabold text-[var(--cust-ink)]">{tr(lang, "popularTitle")}</h3>
-                <button onClick={() => document.getElementById("cust-all-menu")?.scrollIntoView({ behavior: "smooth" })} className="text-sm font-bold text-[var(--cust-red)]">{tr(lang, "seeAll")} →</button>
+                <h3 className="text-xl font-extrabold text-[var(--cust-ink)]">{tr(lang, "popularTitle")}</h3>
+                <button onClick={() => document.getElementById("cust-all-menu")?.scrollIntoView({ behavior: "smooth" })} className="text-[13px] font-bold text-[var(--cust-red)]">{tr(lang, "seeAll")} →</button>
               </div>
-              <div className="cust-scroll-x -mx-1 mt-2.5 flex gap-3 overflow-x-auto px-1 pb-2">
+              <div className="cust-scroll-x cust-pop-row mt-2.5 flex gap-3 overflow-x-auto pb-2">
                 {popular.map((p) => (
-                  <div key={p.id} className="w-[152px] shrink-0">
+                  <div key={p.id} className="w-[154px] flex-none">
                     <CustMenuCard p={p} lang={lang} categoryName={catName(p.categoryId)} isFav={favs.has(p.id)} canOrder={!!s.isOpen} onToggleFav={() => toggleFav(p.id)} onOpen={() => setDetail(p)} />
                   </div>
                 ))}
@@ -1244,8 +1270,8 @@ function CustomerView({ data, token }: { data: CustomerState; token: string }) {
             <p className="py-14 text-center text-sm text-[var(--cust-dim)]">{favOnly ? tr(lang, "favEmpty") : tr(lang, "noMenu")}</p>
           ) : (
             <>
-              <h3 id="cust-all-menu" className="mt-5 text-lg font-extrabold text-[var(--cust-ink)]">{favOnly ? tr(lang, "favTitle") : tr(lang, "allMenu")}</h3>
-              <div className="mt-3 grid grid-cols-2 gap-3.5 sm:grid-cols-3">
+              <h3 id="cust-all-menu" className="mt-5 text-xl font-extrabold text-[var(--cust-ink)]">{favOnly ? tr(lang, "favTitle") : tr(lang, "allMenu")}</h3>
+              <div className="mt-3 grid grid-cols-2 items-stretch gap-3">
                 {filtered.map((p) => (
                   <CustMenuCard key={p.id} p={p} lang={lang} categoryName={catName(p.categoryId)} isFav={favs.has(p.id)} canOrder={!!s.isOpen} onToggleFav={() => toggleFav(p.id)} onOpen={() => setDetail(p)} />
                 ))}
@@ -1277,58 +1303,72 @@ function CustomerView({ data, token }: { data: CustomerState; token: string }) {
           sebelumnya, dengan lencana jumlah), dan Pesanan (tab lacak
           status). Selalu tampil agar jalur checkout tetap jelas. */}
       <nav
-        className="fixed bottom-3 left-1/2 z-40 flex -translate-x-1/2 items-center gap-1 rounded-full bg-[linear-gradient(180deg,var(--cust-red),var(--cust-red-dark))] p-1.5 shadow-[0_18px_36px_-12px_rgba(138,0,21,0.65)]"
+        className="fixed inset-x-0 bottom-0 z-40 flex justify-center px-4"
+        style={{ paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 14px)" }}
         aria-label="Navigasi pelanggan"
       >
-        <button
-          onClick={() => { setTab("menu"); setFavOnly(false); }}
-          aria-pressed={tab === "menu" && !favOnly}
-          aria-label={tr(lang, "menu")}
-          className={`flex h-11 w-14 items-center justify-center rounded-full text-white ${tab === "menu" && !favOnly ? "bg-white/25" : ""}`}
+        <div
+          className="flex items-stretch gap-1 rounded-full bg-[linear-gradient(180deg,var(--cust-red),var(--cust-red-dark))] p-1.5 shadow-[0_18px_36px_-12px_rgba(138,0,21,0.65)]"
+          style={{ width: "min(92vw, 430px)" }}
         >
-          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-            <path d="M3 9.5 12 3l9 6.5V20a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 20z" /><path d="M9 21v-8h6v8" />
-          </svg>
-        </button>
-        <button
-          onClick={() => { setTab("menu"); setFavOnly(true); }}
-          aria-pressed={tab === "menu" && favOnly}
-          aria-label={tr(lang, "favorites")}
-          className={`flex h-11 w-14 items-center justify-center rounded-full text-white ${tab === "menu" && favOnly ? "bg-white/25" : ""}`}
-        >
-          <svg width="21" height="21" viewBox="0 0 24 24" fill={tab === "menu" && favOnly ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-            <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
-          </svg>
-        </button>
-        <button
-          onClick={() => setCartOpen(true)}
-          aria-label={t ? `${tr(lang, "viewCart")} ${cartCount} ${tr(lang, "items")}, ${rp(t.total)}` : tr(lang, "viewCart")}
-          className="relative flex h-11 w-14 items-center justify-center rounded-full text-white"
-        >
-          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-            <circle cx="9" cy="21" r="1.6" /><circle cx="19" cy="21" r="1.6" /><path d="M2.5 3h2l2.6 12.4a2 2 0 0 0 2 1.6h8.7a2 2 0 0 0 2-1.6L21.5 7H6" />
-          </svg>
-          {cartCount > 0 && (
-            <span key={cartCount} className="cust-pop absolute -top-0.5 right-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-white px-1 text-[11px] font-extrabold text-[var(--cust-red)]">
-              {cartCount}
+          <button
+            onClick={() => { setTab("menu"); setFavOnly(false); }}
+            aria-pressed={tab === "menu" && !favOnly}
+            aria-label={tr(lang, "menu")}
+            className={`flex flex-1 flex-col items-center justify-center gap-0.5 rounded-full py-1.5 text-white ${tab === "menu" && !favOnly ? "bg-white/25" : ""}`}
+          >
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <path d="M3 9.5 12 3l9 6.5V20a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 20z" /><path d="M9 21v-8h6v8" />
+            </svg>
+            <span className="text-[10px] font-bold leading-none">{tr(lang, "menu")}</span>
+          </button>
+          <button
+            onClick={() => { setTab("menu"); setFavOnly(true); }}
+            aria-pressed={tab === "menu" && favOnly}
+            aria-label={tr(lang, "favorites")}
+            className={`flex flex-1 flex-col items-center justify-center gap-0.5 rounded-full py-1.5 text-white ${tab === "menu" && favOnly ? "bg-white/25" : ""}`}
+          >
+            <svg width="20" height="20" viewBox="0 0 24 24" fill={tab === "menu" && favOnly ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+            </svg>
+            <span className="text-[10px] font-bold leading-none">{tr(lang, "favorites")}</span>
+          </button>
+          <button
+            onClick={() => setCartOpen(true)}
+            aria-label={t ? `${tr(lang, "viewCart")} ${cartCount} ${tr(lang, "items")}, ${rp(t.total)}` : tr(lang, "viewCart")}
+            className="flex flex-1 flex-col items-center justify-center gap-0.5 rounded-full py-1.5 text-white"
+          >
+            <span className="relative">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                <circle cx="9" cy="21" r="1.6" /><circle cx="19" cy="21" r="1.6" /><path d="M2.5 3h2l2.6 12.4a2 2 0 0 0 2 1.6h8.7a2 2 0 0 0 2-1.6L21.5 7H6" />
+              </svg>
+              {cartCount > 0 && (
+                <span key={cartCount} className="cust-pop absolute -right-2.5 -top-1.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-white px-1 text-[10px] font-extrabold text-[var(--cust-red)]">
+                  {cartCount}
+                </span>
+              )}
             </span>
-          )}
-        </button>
-        <button
-          onClick={() => setTab("pesanan")}
-          aria-pressed={tab === "pesanan"}
-          aria-label={tr(lang, "myOrders")}
-          className={`relative flex h-11 w-14 items-center justify-center rounded-full text-white ${tab === "pesanan" ? "bg-white/25" : ""}`}
-        >
-          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-            <path d="M6 2.5h12V21l-2-1.4L14 21l-2-1.4L10 21l-2-1.4L6 21z" /><path d="M9 7.5h6M9 11.5h6" />
-          </svg>
-          {myOrders.length > 0 && (
-            <span className="absolute -top-0.5 right-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-white px-1 text-[11px] font-extrabold text-[var(--cust-red)]">
-              {myOrders.length}
+            <span className="text-[10px] font-bold leading-none">{tr(lang, "cartShort")}</span>
+          </button>
+          <button
+            onClick={() => setTab("pesanan")}
+            aria-pressed={tab === "pesanan"}
+            aria-label={tr(lang, "myOrders")}
+            className={`flex flex-1 flex-col items-center justify-center gap-0.5 rounded-full py-1.5 text-white ${tab === "pesanan" ? "bg-white/25" : ""}`}
+          >
+            <span className="relative">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                <path d="M6 2.5h12V21l-2-1.4L14 21l-2-1.4L10 21l-2-1.4L6 21z" /><path d="M9 7.5h6M9 11.5h6" />
+              </svg>
+              {myOrders.length > 0 && (
+                <span className="absolute -right-2.5 -top-1.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-white px-1 text-[10px] font-extrabold text-[var(--cust-red)]">
+                  {myOrders.length}
+                </span>
+              )}
             </span>
-          )}
-        </button>
+            <span className="text-[10px] font-bold leading-none">{tr(lang, "ordersShort")}</span>
+          </button>
+        </div>
       </nav>
 
       {zoomProduct && <ImageZoomModal p={zoomProduct} onClose={() => setZoomProduct(null)} />}
