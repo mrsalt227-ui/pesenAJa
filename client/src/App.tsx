@@ -208,6 +208,9 @@ const L: Record<string, { id: string; en: string }> = {
   favorites: { id: "Favorit", en: "Favorites" },
   favTitle: { id: "Favorit", en: "Favorites" },
   favEmpty: { id: "Belum ada menu favorit. Ketuk ikon hati pada kartu menu untuk menyimpannya di sini.", en: "No favorite menu yet. Tap the heart icon on a menu card to save it here." },
+  /* v1.7.1: tab nav kedua diganti Favorit → Progress (lacak status
+     pesanan), atas perintah pemilik. */
+  progressTitle: { id: "Progress", en: "Progress" },
   seeAll: { id: "Lihat Semua", en: "See All" },
   detailTab: { id: "Detail", en: "Details" },
   reviewsTab: { id: "Ulasan", en: "Reviews" },
@@ -237,7 +240,9 @@ const L: Record<string, { id: string; en: string }> = {
   recipeFrom: { id: "Resep keluarga", en: "Family recipe" },
   popularTitle: { id: "Menu Populer", en: "Popular Food" },
   allMenu: { id: "Semua Menu", en: "All Menu" },
-  nearestTitle: { id: "Terdekat", en: "Nearest" },
+  /* v1.7.1: judul seksi kedua diganti "Terdekat" → "Menu" atas
+     perintah pemilik (isi & geometri seksi tidak berubah). */
+  nearestTitle: { id: "Menu", en: "Menu" },
   showLess: { id: "Tutup", en: "Show Less" },
   sortDefault: { id: "Bawaan", en: "Default" },
   sortLow: { id: "Harga: murah ke mahal", en: "Price: low to high" },
@@ -480,9 +485,29 @@ function QrPattern({ token, size = 120 }: { token: string; size?: number }) {
   );
 }
 
+/* v1.7.1: titik fokus foto per imageKey untuk tampilan pelanggan.
+   Kotak gambar desain ukurannya tetap; foto asli rasio campur diisi
+   dengan object-fit: cover (customer.css) — foto potret ekstrem perlu
+   posisi khusus agar subjeknya (mangkuk) yang tampil, bukan latarnya:
+   mie-ayam (potret 3:4, mangkuk di paruh bawah) & nasi-goreng (potret
+   2:3, mangkuk di tengah-bawah). Foto lain cukup tengah (50% 50%). */
+const CX_IMG_POS: Record<string, string> = {
+  "mie-ayam": "50% 68%",
+  "nasi-goreng": "50% 55%",
+};
+
 function ProductImg({ p, className, cust }: { p: Product; className: string; cust?: boolean }) {
   const src = p.imageKey ? IMAGES[p.imageKey] : undefined;
-  if (src) return <img src={src} alt={p.name} className={className} loading="lazy" />;
+  if (src)
+    return (
+      <img
+        src={src}
+        alt={p.name}
+        className={className}
+        loading="lazy"
+        {...(cust ? { style: { objectPosition: CX_IMG_POS[p.imageKey!] ?? "50% 50%" } } : {})}
+      />
+    );
   /* Placeholder tanpa foto: varian pelanggan (cust) merah muda v1.6.0;
      tampilan staf memakai placeholder lama yang tidak berubah. */
   if (cust) {
@@ -894,6 +919,16 @@ function CustomerGate({ token }: { token: string }) {
    (panel merah raksasa ala desain). Modal keranjang/checkout lama
    digantikan layar Keranjang bawaan desain (.ci/.qc/.tot/.btn);
    modal pembayaran & ulasan tetap dipakai seperti v1.6.1.
+
+   v1.7.1 (umpan balik pemilik): seksi "Nearest" berganti judul "Menu";
+   tab nav kedua Favorit → Progress (isi: lacak status pesanan yang
+   sama, blok CxOrderBlock); foto kartu/hero dirapikan (cover + posisi
+   eksplisit, per foto di CX_IMG_POS); dan akses fitur v1.6.1 yang
+   dulu di Beranda dikembalikan ke Beranda memakai pola desain —
+   baris mulai sesi (kolom .search + tombol .atc), baris Panggil
+   Pelayan (pil .chips), pil ID/EN di kepala, label menu sebagai teks
+   merah kecil di tumpukan teks kartu. Layar Favorit dihapus; hati di
+   kartu tetap penanda favorit lokal seperti desain.
    ===================================================================== */
 
 /* Sprite ikon: path SVG yang sama persis dengan <defs> file desain. */
@@ -910,6 +945,10 @@ function CxSprite() {
         <symbol id="cx-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" /></symbol>
         <symbol id="cx-dots" viewBox="0 0 24 24"><circle cx="12" cy="5" r="2" /><circle cx="12" cy="12" r="2" /><circle cx="12" cy="19" r="2" /></symbol>
         <symbol id="cx-home" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6h-6v6H4a1 1 0 01-1-1z" /></symbol>
+        {/* v1.7.1: ikon Progress (batang menaik) untuk tab nav kedua —
+            digambar dengan gaya garis yang sama persis seperti ikon
+            file desain (viewBox 24, stroke 2, ujung membulat). */}
+        <symbol id="cx-prog" viewBox="0 0 24 24"><path d="M6 20v-6M12 20V5M18 20v-9" /></symbol>
         <symbol id="cx-cart" viewBox="0 0 24 24"><path d="M3 4h2.5l2.2 11h10.3l2-8H6.5" /><circle cx="9" cy="19.5" r="1.4" /><circle cx="17" cy="19.5" r="1.4" /></symbol>
         <symbol id="cx-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4.5 3.5-7 8-7s8 2.5 8 7z" /></symbol>
       </defs>
@@ -923,6 +962,19 @@ function CxIcon({ n }: { n: string }) {
       <use href={`#cx-${n}`} />
     </svg>
   );
+}
+
+/* Label utama produk untuk kartu (v1.7.1): satu label pertama —
+   Best Seller (dari isPopular/tag) didahulukan — ditampilkan sebagai
+   teks merah kecil menyatu di baris kategori kartu, format yang sama
+   persis seperti baris .ct di detail produk ("Makanan • Best Seller").
+   Tanpa lencana, tanpa bentuk baru; baris teks kartu tidak bertambah
+   sehingga geometri kartu tetap persis desain. */
+function cxCardLabel(p: Product, lang: Lang): string {
+  const name = (k: string) => (TAG_META[k] ? (lang === "en" ? TAG_META[k].en : TAG_META[k].id) : k);
+  if (p.isPopular || p.tags?.includes("best-seller")) return name("best-seller");
+  const first = (p.tags ?? [])[0];
+  return first ? name(first) : "";
 }
 
 /* Kartu menu — elemen .card file desain apa adanya: hati di kanan atas
@@ -975,7 +1027,12 @@ function CxCard({
       </button>
       <ProductImg p={p} cust className={`cx-im${soldOut ? " cx-im-off" : ""}`} />
       <b>{p.name}</b>
-      <small>{categoryName}</small>
+      <small>
+        {categoryName}
+        {cxCardLabel(p, lang) && (
+          <span style={{ color: "var(--r)", fontWeight: 700 }}> • {cxCardLabel(p, lang)}</span>
+        )}
+      </small>
       <div className="cx-pr">
         {soldOut ? (
           <b style={{ color: "var(--r)" }}>{tr(lang, "soldOut")}</b>
@@ -1106,6 +1163,48 @@ function CxOrderBlock({
           </button>
         ))}
     </article>
+  );
+}
+
+/* Baris tombol Panggil Pelayan — pil .chips file desain apa adanya
+   (panggil / tambah / bill; keadaan sudah terkirim = pil terisi + ✓,
+   nonaktif selama panggilan sejenis masih menunggu — anti-dobel di
+   server + daftar pendingCalls). Dipakai di Beranda (v1.7.1:
+   dikembalikan seperti v1.6.1) dan tetap di layar Profil/Meja. */
+function CxCallRow({
+  lang,
+  pendingCalls,
+  busy,
+  onCall,
+}: {
+  lang: Lang;
+  pendingCalls: any[];
+  busy: boolean;
+  onCall: (type: string) => void;
+}) {
+  return (
+    <>
+      <div className="cx-chips" role="group" aria-label={tr(lang, "callTitle")}>
+        {["panggil", "tambah", "bill"].map((type) => {
+          const sent = pendingCalls.some((c: any) => c.type === type);
+          return (
+            <button
+              key={type}
+              className={sent ? "on" : ""}
+              disabled={sent || busy}
+              onClick={() => onCall(type)}
+            >
+              {sent ? `✓ ${CALL_LABELS[type]}` : CALL_LABELS[type]}
+            </button>
+          );
+        })}
+      </div>
+      {pendingCalls.length > 0 && (
+        <p className="cx-em">
+          {tr(lang, "callSent")} ({pendingCalls.map((c: any) => `${CALL_LABELS[c.type] ?? c.type} • ${jam(c.createdAt)}`).join(", ")})
+        </p>
+      )}
+    </>
   );
 }
 
@@ -1342,10 +1441,12 @@ function CustomerView({ data, token }: { data: CustomerState; token: string }) {
   const [orderNote, setOrderNote] = useState("");
   const [lastOrderId, setLastOrderId] = useState<string | null>(null);
   const [payOrder, setPayOrder] = useState<Order | null>(null);
-  // v1.7.0: empat layar sesuai file desain — Beranda, Favorit, Keranjang,
-  // Profil/Meja (ikon pengguna desain; isinya profil meja + sesi +
-  // bahasa + panggil pelayan + pesanan saya & lacak status).
-  const [tab, setTab] = useState<"home" | "fav" | "cart" | "prof">("home");
+  // Empat layar: Beranda, Progress, Keranjang, Profil/Meja.
+  // v1.7.1: tab kedua Favorit diganti Progress (lacak status pesanan)
+  // atas perintah pemilik; daftar favorit dihapus, hati di kartu tetap
+  // penanda favorit lokal. Data pelanggan dimuat ulang berkala oleh
+  // query induk (refetch 4 dtk) sehingga lacak status otomatis segar.
+  const [tab, setTab] = useState<"home" | "prog" | "cart" | "prof">("home");
   // Bahasa pelanggan (ID/EN): bawaan selalu Bahasa Indonesia; pilihan
   // tersimpan hanya ditulis saat pelanggan sendiri mengetuk tombolnya.
   const [lang, setLang] = useState<Lang>(() => { try { return window.localStorage.getItem("pa-cust-lang") === "en" ? "en" : "id"; } catch { return "id"; } });
@@ -1445,7 +1546,6 @@ function CustomerView({ data, token }: { data: CustomerState; token: string }) {
       .slice(0, 6)
       .filter(matches),
   );
-  const favProducts = activeProducts.filter((p) => favs.has(p.id));
   const catName = (id: string) => data.categories.find((c) => c.id === id)?.name ?? "";
   // Ulasan untuk tab "Ulasan" di detail produk — dari data yang sudah
   // dikirim server, tanpa API baru.
@@ -1527,7 +1627,9 @@ function CustomerView({ data, token }: { data: CustomerState; token: string }) {
           setCart([]);
           setOrderNote("");
           setLastOrderId(r.orderId);
-          setTab("prof");
+          /* v1.7.1: setelah pesan, pelanggan diarahkan ke tab
+             Progress — tempat lacak status pesanan kini tinggal. */
+          setTab("prog");
           toast(`Pesanan ${r.code} berhasil dibuat!`);
         },
       },
@@ -1584,11 +1686,29 @@ function CustomerView({ data, token }: { data: CustomerState; token: string }) {
         <div className="cx-scr">
           <div className="cx-top">
             <button className="cx-avt" onClick={() => setTab("prof")} aria-label="Profil">
-              <img src={imgNasiGoreng} alt={s.restaurantName} />
+              <img src={imgNasiGoreng} alt={s.restaurantName} style={{ objectPosition: "50% 55%" }} />
             </button>
-            <button className="cx-bell" onClick={() => setTab("prof")} aria-label="Notifikasi">
-              <CxIcon n="bell" />
-            </button>
+            <div style={{ display: "flex", alignItems: "flex-start", gap: "calc(6 * var(--u))" }}>
+              {/* v1.7.1: pil ID/EN kembali di kepala (seperti v1.6.1),
+                  memakai pola pil desain (.cx-pills) di samping lonceng
+                  — avatar & lonceng desain tetap di tempatnya. */}
+              <div className="cx-pills" style={{ marginTop: "calc(7 * var(--u))" }} role="group" aria-label="Bahasa / Language">
+                {(["id", "en"] as Lang[]).map((l) => (
+                  <button
+                    key={l}
+                    className={lang === l ? "on" : ""}
+                    style={{ padding: "0 calc(12 * var(--u))" }}
+                    aria-pressed={lang === l}
+                    onClick={() => changeLang(l)}
+                  >
+                    {l.toUpperCase()}
+                  </button>
+                ))}
+              </div>
+              <button className="cx-bell" onClick={() => setTab("prof")} aria-label="Notifikasi">
+                <CxIcon n="bell" />
+              </button>
+            </div>
           </div>
           <h1 className="cx-h1">
             {tr(lang, "headingLine1")}
@@ -1653,6 +1773,33 @@ function CustomerView({ data, token }: { data: CustomerState; token: string }) {
               </div>
             )}
           </div>
+          {/* v1.7.1: baris mulai sesi kembali di Beranda (seperti
+              v1.6.1) selama sesi belum aktif — satu baris ramping
+              memakai pola desain sendiri: kolom pil .search + tombol
+              pil .atc, celah yang sama seperti baris pencarian.
+              Fungsi & validasi openSession tidak berubah; baris yang
+              sama juga tetap ada di layar Profil/Meja. */}
+          {!sessionId && (
+            <div style={{ display: "flex", gap: "calc(8 * var(--u))", marginTop: "calc(12 * var(--u))" }}>
+              <label className="cx-search cx-field" style={{ marginBottom: 0 }}>
+                <input
+                  {...FIELDS.openSession.guestName}
+                  placeholder={tr(lang, "yourName")}
+                  value={guestName}
+                  onChange={(e) => setGuestName(e.target.value)}
+                  aria-label={tr(lang, "yourName")}
+                />
+              </label>
+              <button
+                className="cx-atc"
+                style={{ flex: "none", padding: "0 calc(18 * var(--u))" }}
+                disabled={openSession.isPending}
+                onClick={startSession}
+              >
+                {openSession.isPending ? "…" : tr(lang, "startShort")}
+              </button>
+            </div>
+          )}
           <div className="cx-chips" role="tablist" aria-label="Kategori menu">
             <button className={cat === "semua" ? "on" : ""} aria-pressed={cat === "semua"} onClick={() => setCat("semua")}>
               {tr(lang, "all")}
@@ -1663,6 +1810,11 @@ function CustomerView({ data, token }: { data: CustomerState; token: string }) {
               </button>
             ))}
           </div>
+
+          {/* v1.7.1: Panggil Pelayan / Minta Tambahan / Minta Tagihan
+              kembali mudah dijangkau dari Beranda (seperti v1.6.1) —
+              baris pil desain yang sama seperti di Profil/Meja. */}
+          <CxCallRow lang={lang} pendingCalls={pendingCalls} busy={callWaiter.isPending} onCall={callService} />
 
           {popular.length > 0 && (
             <>
@@ -1686,13 +1838,27 @@ function CustomerView({ data, token }: { data: CustomerState; token: string }) {
         </div>
       )}
 
-      {tab === "fav" && (
+      {/* v1.7.1: layar Progress — lacak status pesanan pelanggan
+          (blok pesanan yang sama seperti di Profil/Meja: permukaan
+          .ob desain + pil langkah terisi merah sampai status kini).
+          Data dimuat ulang berkala oleh query induk, jadi status
+          bergerak sendiri tanpa pelanggan menyegarkan halaman. */}
+      {tab === "prog" && (
         <div className="cx-scr">
-          <h2 className="cx-pt">{tr(lang, "favTitle")}</h2>
-          {favProducts.length === 0 ? (
-            <p className="cx-em">{tr(lang, "favEmpty")}</p>
+          <h2 className="cx-pt">{tr(lang, "progressTitle")}</h2>
+          {myOrders.length === 0 ? (
+            <p className="cx-em">{tr(lang, "noOrdersNote")}</p>
           ) : (
-            <div className="cx-row cx-row-g">{favProducts.map(cardFor)}</div>
+            myOrders.map((o) => (
+              <CxOrderBlock
+                key={o.id}
+                order={o}
+                lang={lang}
+                reviewed={reviewedOrderIds.has(o.id)}
+                onPay={() => setPayOrder(o)}
+                onReview={() => setReviewOrder(o)}
+              />
+            ))
           )}
         </div>
       )}
@@ -1801,7 +1967,7 @@ function CustomerView({ data, token }: { data: CustomerState; token: string }) {
       {tab === "prof" && (
         <div className="cx-scr">
           <div className="cx-big">
-            <img src={imgNasiGoreng} alt={s.restaurantName} />
+            <img src={imgNasiGoreng} alt={s.restaurantName} style={{ objectPosition: "50% 55%" }} />
           </div>
           <div className="cx-ctr">{guestName || table.label}</div>
           <div className="cx-li">
@@ -1855,26 +2021,7 @@ function CustomerView({ data, token }: { data: CustomerState; token: string }) {
           <p className="cx-ds" style={u6}>
             {tr(lang, "callNote")}
           </p>
-          <div className="cx-chips">
-            {["panggil", "tambah", "bill"].map((type) => {
-              const sent = pendingCalls.some((c: any) => c.type === type);
-              return (
-                <button
-                  key={type}
-                  className={sent ? "on" : ""}
-                  disabled={sent || callWaiter.isPending}
-                  onClick={() => callService(type)}
-                >
-                  {sent ? `✓ ${CALL_LABELS[type]}` : CALL_LABELS[type]}
-                </button>
-              );
-            })}
-          </div>
-          {pendingCalls.length > 0 && (
-            <p className="cx-em">
-              {tr(lang, "callSent")} ({pendingCalls.map((c: any) => `${CALL_LABELS[c.type] ?? c.type} • ${jam(c.createdAt)}`).join(", ")})
-            </p>
-          )}
+          <CxCallRow lang={lang} pendingCalls={pendingCalls} busy={callWaiter.isPending} onCall={callService} />
 
           <div className="cx-sh">
             <h2>{tr(lang, "myOrders")}</h2>
@@ -1898,14 +2045,16 @@ function CustomerView({ data, token }: { data: CustomerState; token: string }) {
         </div>
       )}
 
-      {/* Navigasi bawah — pil merah file desain: Beranda, Favorit,
-          Keranjang (dengan lencana jumlah .bd), Profil/Meja. */}
+      {/* Navigasi bawah — pil merah file desain: Beranda, Progress
+          (v1.7.1 menggantikan Favorit; ikon batang menaik bergaya
+          garis yang sama), Keranjang (dengan lencana jumlah .bd),
+          Profil/Meja. */}
       <nav className="cx-nav" aria-label="Navigasi pelanggan">
         <button className={tab === "home" ? "on" : ""} onClick={() => setTab("home")} aria-label={tr(lang, "menu")} aria-pressed={tab === "home"}>
           <CxIcon n="home" />
         </button>
-        <button className={tab === "fav" ? "on" : ""} onClick={() => setTab("fav")} aria-label={tr(lang, "favorites")} aria-pressed={tab === "fav"}>
-          <CxIcon n="heart" />
+        <button className={tab === "prog" ? "on" : ""} onClick={() => setTab("prog")} aria-label={tr(lang, "progressTitle")} aria-pressed={tab === "prog"}>
+          <CxIcon n="prog" />
         </button>
         <button className={tab === "cart" ? "on" : ""} onClick={() => setTab("cart")} aria-label={tr(lang, "cartShort")} aria-pressed={tab === "cart"}>
           <CxIcon n="cart" />

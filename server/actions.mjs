@@ -22,6 +22,11 @@
 // pemilik ("Choose Your Favorite Food", font Figtree, merah #a30b11) —
 // desain tidak diubah; hanya gambar/data asli + fitur yang dimasukkan
 // (murni tampilan di client, server tidak berubah).
+// v1.7.1: umpan balik pemilik — foto menu dirapikan (cover + posisi
+// eksplisit), seksi kedua berganti judul "Menu", tab nav Favorit →
+// Progress (lacak status), dan akses fitur Beranda v1.6.1 dikembalikan
+// (mulai sesi, Panggil Pelayan, ID/EN, label kartu) memakai pola
+// desain (murni tampilan di client, server tidak berubah).
 import { loadDb, saveDb, uid } from "./db.mjs";
 
 const settingsOut = (s) =>

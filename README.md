@@ -12,6 +12,31 @@ Panduan deploy ke **Vercel** ada di file terpisah: **`PANDUAN-VERCEL.md`**
 (full-stack satu domain, dengan catatan jujur soal data sementara di
 Vercel).
 
+> **Perubahan v1.7.1 — umpan balik pemilik dari uji live v1.7.0**
+> (desain Stitch tetap tidak diubah; hanya perubahan yang
+> diperintahkan pemilik): **foto menu dirapikan** — semua gambar
+> pelanggan kini `object-fit: cover` + `object-position: center`
+> secara eksplisit, dan foto potret ekstrem (Mie Ayam, Nasi Goreng)
+> mendapat titik fokus khusus, jadi setiap foto mengisi kotak desain
+> dengan rapi tanpa distorsi/letterbox/luapan (geometri kotak tidak
+> berubah). Judul seksi kedua **"Terdekat" diganti "Menu"**. Tab
+> navigasi kedua **Favorit diganti Progress** (ikon batang menaik
+> bergaya garis yang sama): layarnya menampilkan **lacak status
+> pesanan** yang sama (blok pesanan + pil langkah terisi, segar
+> otomatis dari muat-ulang berkala) dan checkout kini mengarah ke
+> sana; daftar favorit dihapus, hati di kartu tetap penanda favorit
+> lokal. Akses fitur yang di v1.6.1 ada di Beranda **dikembalikan ke
+> Beranda** memakai pola elemen desain sendiri: **baris mulai sesi**
+> ramping (kolom nama pola `.search` + tombol pola `.atc`) selama
+> sesi belum aktif, baris **Panggil Pelayan / Minta Tambahan / Minta
+> Tagihan** (pil `.chips` yang sama seperti di Profil), **pil ID/EN**
+> di kepala di samping lonceng, dan **label menu** (Pedas, Best
+> Seller, dll.) kembali tampil di kartu sebagai teks merah kecil
+> menyatu di baris kategori — tanpa lencana atau bentuk baru. Semua
+> fitur itu juga tetap ada di layar Profil/Meja. **Aplikasi staf,
+> logika/API/database tidak berubah**; QR meja tidak perlu dicetak
+> ulang, payment tetap sandbox.
+>
 > **Perubahan v1.7.0 — halaman pelanggan di-porsi HARFIAH dari file
 > desain HTML yang diberikan pemilik** ("Choose Your Favorite Food",
 > ekspor Stitch, font **Figtree**; salinan referensi tersimpan di

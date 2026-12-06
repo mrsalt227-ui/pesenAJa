@@ -24,6 +24,18 @@
 
    Semua kelas berawalan .cx- dan hanya dipakai komponen pelanggan,
    jadi tampilan staf (Waiter/KDS/Kasir/Admin) tidak tersentuh.
+
+   v1.7.1 (umpan balik pemilik dari uji live): geometri desain tetap
+   TIDAK berubah. Yang berubah hanya (a) gambar: object-fit: cover +
+   object-position: center kini EKSPLISIT di semua aturan gambar
+   pelanggan agar foto asli (rasio campur) selalu mengisi kotak desain
+   dengan rapi — tanpa distorsi, tanpa letterbox, tanpa luapan; foto
+   potret ekstrem mendapat object-position khusus per foto di App.tsx
+   (CX_IMG_POS — perubahan gambar memang diizinkan pemilik); dan
+   (b) perubahan yang diperintahkan pemilik secara eksplisit: judul
+   seksi kedua "Menu", tab nav kedua menjadi Progress, dan fitur
+   v1.6.1 (mulai sesi, Panggil Pelayan, ID/EN, label kartu) kembali
+   mudah dijangkau dari Beranda memakai pola elemen desain sendiri.
    ===================================================================== */
 
 .cx {
@@ -105,6 +117,7 @@
   height: 100%;
   display: block;
   object-fit: cover;
+  object-position: center;
 }
 .cx-bell {
   width: calc(22 * var(--u));
@@ -290,6 +303,7 @@
   margin-top: calc(20 * var(--u));
   display: block;
   object-fit: cover;
+  object-position: center;
 }
 /* Menu habis: foto yang sama, diredupkan — bahasa visual desain untuk
    keadaan nonaktif (tanpa elemen/bayangan baru). */
@@ -439,6 +453,7 @@
   height: calc(40 * var(--u));
   flex: none;
   object-fit: cover;
+  object-position: center;
   display: block;
 }
 .cx-ci .cx-main {
@@ -523,6 +538,7 @@
   height: 100%;
   display: block;
   object-fit: cover;
+  object-position: center;
 }
 .cx-ctr {
   text-align: center;
@@ -693,6 +709,7 @@
   height: 100%;
   display: block;
   object-fit: cover;
+  object-position: center;
 }
 .cx-hb .cx-hb-off {
   opacity: 0.55;
