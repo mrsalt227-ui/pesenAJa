@@ -12,6 +12,24 @@ Panduan deploy ke **Vercel** ada di file terpisah: **`PANDUAN-VERCEL.md`**
 (full-stack satu domain, dengan catatan jujur soal data sementara di
 Vercel).
 
+> **Perubahan v1.7.2 — layar detail produk dipadatkan** (keluhan
+> pemilik dari screenshot HP-nya: detail "terlalu gendut" sehingga
+> pelanggan tidak sadar varian/tambahan bisa digulir). Atas izin
+> eksplisit pemilik, **hanya layar detail** yang berubah: panel hero
+> merah diperkecil (266→190 unit desain) dan foto ikut diperkecil
+> (220×188→200×138, tetap `object-fit: cover`), celah putih raksasa
+> antara panel dan nama dibuang (padding atas konten 76→14 unit —
+> nama kini menempel tepat di bawah panel seperti layar referensi),
+> dan baris aksi bawah (stepper jumlah + tombol **Tambah ke
+> Keranjang**) kini **menempel permanen di dasar layar detail**
+> (`position: absolute` + padding bawah konten sebesar tinggi bar +
+> safe-area) sehingga selalu terlihat saat menggulir — di layar
+> pertama kini judul "Pilihan Variasi" dan chip pertamanya sudah
+> mengintip. Gaya elemen bar, warna, font, radius, dan semua layar
+> lain **tidak berubah**; tidak ada bayangan baru. **Logika/API/
+> database tidak berubah**; QR meja tidak perlu dicetak ulang,
+> payment tetap sandbox.
+>
 > **Perubahan v1.7.1 — umpan balik pemilik dari uji live v1.7.0**
 > (desain Stitch tetap tidak diubah; hanya perubahan yang
 > diperintahkan pemilik): **foto menu dirapikan** — semua gambar

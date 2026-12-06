@@ -27,6 +27,10 @@
 // Progress (lacak status), dan akses fitur Beranda v1.6.1 dikembalikan
 // (mulai sesi, Panggil Pelayan, ID/EN, label kartu) memakai pola
 // desain (murni tampilan di client, server tidak berubah).
+// v1.7.2: layar detail produk dipadatkan atas izin pemilik (hero +
+// foto diperkecil, celah putih di bawah panel dibuang, bar aksi
+// menempel permanen di dasar layar detail) — murni tampilan di
+// client, server tidak berubah.
 import { loadDb, saveDb, uid } from "./db.mjs";
 
 const settingsOut = (s) =>

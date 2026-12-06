@@ -36,6 +36,19 @@
    seksi kedua "Menu", tab nav kedua menjadi Progress, dan fitur
    v1.6.1 (mulai sesi, Panggil Pelayan, ID/EN, label kartu) kembali
    mudah dijangkau dari Beranda memakai pola elemen desain sendiri.
+
+   v1.7.2 (keluhan pemilik dari screenshot HP-nya): HANYA layar
+   detail produk yang dipadatkan — atas izin eksplisit pemilik untuk
+   layar ini saja. Panel hero merah + foto diperkecil (266→190 unit,
+   foto 220×188→200×138), celah putih raksasa di bawah panel dibuang
+   (padding atas .cx-info 76→14 unit, nama kini menempel tepat di
+   bawah panel seperti layar referensi), dan baris aksi bawah
+   (stepper + tombol Tambah ke Keranjang) menjadi bar menempel
+   permanen di dasar layar detail (position: absolute pada .cx-ft +
+   padding bawah .cx-info sebesar tinggi bar) agar selalu terlihat
+   saat konten digulir — pelanggan langsung sadar varian/tambahan
+   bisa digulir. Layar lain, warna, font, radius, dan pola elemen
+   TIDAK berubah; tidak ada bayangan baru.
    ===================================================================== */
 
 .cx {
@@ -656,10 +669,13 @@
 }
 .cx-hero {
   position: relative;
-  height: calc(266 * var(--u));
+  /* v1.7.2: dipadatkan atas izin pemilik (266→190) agar layar pertama
+     memuat nama + tab + deskripsi + awal pilihan varian. Radius
+     vertikal lengkung diskalakan sebanding (130→93). */
+  height: calc(190 * var(--u));
   flex: none;
   background: var(--r);
-  border-bottom-left-radius: calc(160 * var(--u)) calc(130 * var(--u));
+  border-bottom-left-radius: calc(160 * var(--u)) calc(93 * var(--u));
 }
 .cx-back {
   position: absolute;
@@ -697,9 +713,11 @@
 .cx-hb {
   position: absolute;
   left: calc(38 * var(--u));
-  top: calc(35 * var(--u));
-  width: calc(220 * var(--u));
-  height: calc(188 * var(--u));
+  /* v1.7.2: foto diperkecil sebanding panel (220×188 → 200×138,
+     top 35→26) — object-fit: cover di bawah tidak berubah. */
+  top: calc(26 * var(--u));
+  width: calc(200 * var(--u));
+  height: calc(138 * var(--u));
   filter: drop-shadow(0 calc(14 * var(--u)) calc(12 * var(--u)) rgba(0, 0, 0, 0.28));
   padding: 0;
   display: block;
@@ -719,7 +737,11 @@
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: calc(76 * var(--u)) calc(14 * var(--u)) calc(10 * var(--u));
+  /* v1.7.2: padding atas 76→14 (celah putih raksasa di bawah panel
+     dibuang — nama menempel tepat di bawah panel seperti referensi);
+     padding bawah = tinggi bar aksi menempel (98) + safe-area agar
+     konten terakhir tidak pernah tertutup bar. */
+  padding: calc(14 * var(--u)) calc(14 * var(--u)) calc(calc(98 * var(--u)) + env(safe-area-inset-bottom, 0px));
   scrollbar-width: none;
 }
 .cx-tr {
@@ -791,10 +813,22 @@
   color: #333;
 }
 .cx-ft {
-  flex: none;
+  /* v1.7.2: bar aksi MENEMPEL permanen di dasar layar detail
+     (absolute terhadap .cx-detail yang fixed) — selalu terlihat saat
+     .cx-info digulir. Isi & gaya elemennya (stepper pil putih +
+     tombol merah) persis desain; yang berubah hanya posisinya.
+     Latar memakai warna latar yang sama (--bg) agar konten yang
+     bergulir di belakangnya tidak tembus; padding bawah mengikuti
+     perlakuan safe-area yang sama seperti navigasi bawah aplikasi. */
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 5;
+  background: var(--bg);
   display: flex;
   gap: calc(9 * var(--u));
-  padding: calc(12 * var(--u)) calc(14 * var(--u)) calc(30 * var(--u));
+  padding: calc(12 * var(--u)) calc(14 * var(--u)) calc(calc(30 * var(--u)) + env(safe-area-inset-bottom, 0px));
 }
 .cx-qty {
   width: calc(106 * var(--u));
