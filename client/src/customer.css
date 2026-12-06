@@ -1,0 +1,825 @@
+/* =====================================================================
+   PesenAja v1.7.0 — halaman pelanggan: PORSI HARFIAH dari file desain
+   HTML yang diberikan pemilik ("Choose Your Favorite Food", ekspor
+   Stitch, font Figtree — salinan referensi tersimpan di
+   .src/validate/design-reference-v170.html).
+
+   Instruksi pemilik: desain JANGAN diubah sama sekali — yang boleh
+   berubah hanya (1) gambar diganti foto/data menu asli aplikasi dan
+   (2) fitur aplikasi dimasukkan. Tanpa bayangan tambahan, tanpa elemen
+   dekoratif baru, tanpa perubahan warna/jarak/radius/font.
+
+   Cara porsi: file HTML itu adalah purwarupa berskala — panggung
+   selebar 736px berisi "ponsel" 274px, dan fungsi fit() di dalamnya
+   menskalakan seluruh desain sebesar (lebar layar / 274). Di sini
+   penskalaan yang sama dilakukan dengan variabel --u:
+       --u = lebar wadah / 274
+   sehingga SETIAP nilai px di bawah ini adalah nilai px yang sama
+   persis dengan file HTML (ditulis "calc(N * var(--u))"), dan pada
+   layar 390px hasilnya mengembang dengan faktor 390/274 ≈ 1,4234 —
+   persis perilaku file HTML aslinya di HP. Warna, font, bobot, radius,
+   dan satu-satunya bayangan yang ada di desain (menu dropdown filter +
+   drop-shadow foto detail) disalin apa adanya; tidak ada bayangan lain
+   yang ditambahkan.
+
+   Semua kelas berawalan .cx- dan hanya dipakai komponen pelanggan,
+   jadi tampilan staf (Waiter/KDS/Kasir/Admin) tidak tersentuh.
+   ===================================================================== */
+
+.cx {
+  --r: #a30b11;
+  --bg: #f5f5f5;
+  --u: calc(min(100vw, 480px) * 0.0036496);
+  width: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+  position: relative;
+  background: var(--bg);
+  color: #111;
+  font-family: "Figtree", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  /* File desain tidak menetapkan line-height (memakai "normal" dari
+     font); menetralkan bawaan line-height 1.5 kerangka aplikasi agar
+     tinggi baris teks sama dengan render file desain. */
+  line-height: normal;
+  -webkit-tap-highlight-color: transparent;
+}
+/* Menetralkan aturan dasar aplikasi (min-height tombol/input 2.25rem di
+   theme.css) KHUSUS di dalam halaman pelanggan — file desain tidak
+   punya aturan seperti itu; tinggi elemen desain murni dari kelasnya. */
+.cx button,
+.cx input {
+  min-height: 0;
+}
+/* Reset tombol/input meniru file desain: di sana selektornya elemen
+   telanjang sehingga selalu kalah dari kelas komponen. :where()
+   menjaga kekhususan setara di sini — kelas .cx-* di bawah yang
+   muncul belakangan selalu menang, persis seperti di file desain. */
+.cx :where(button) {
+  font: inherit;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+.cx :where(input) {
+  font: inherit;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: #111;
+}
+
+/* Ikon: simbol SVG yang sama dengan <defs> file desain (.i). */
+.cx-i {
+  width: calc(16 * var(--u));
+  height: calc(16 * var(--u));
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  display: block;
+}
+
+/* ---------- Layar (padanan .scr) ---------- */
+.cx-scr {
+  padding: calc(29 * var(--u)) calc(15 * var(--u)) calc(76 * var(--u));
+}
+
+/* ---------- Kepala: avatar + lonceng (.top/.avt/.bell) ---------- */
+.cx-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+.cx-avt {
+  width: calc(43 * var(--u));
+  height: calc(43 * var(--u));
+  border-radius: 50%;
+  overflow: hidden;
+  display: block;
+  padding: 0;
+}
+.cx-avt img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+}
+.cx-bell {
+  width: calc(22 * var(--u));
+  height: calc(22 * var(--u));
+  margin: calc(15 * var(--u)) calc(9 * var(--u)) 0 0;
+  padding: 0;
+  display: block;
+}
+.cx-bell .cx-i {
+  width: calc(17 * var(--u));
+  height: calc(17 * var(--u));
+}
+
+/* ---------- Judul (h1) ---------- */
+.cx-h1 {
+  margin-top: calc(11 * var(--u));
+  font-size: calc(17 * var(--u));
+  line-height: calc(22 * var(--u));
+  font-weight: 700;
+  letter-spacing: -0.1px;
+}
+.cx-h1 em {
+  font-style: normal;
+  color: var(--r);
+}
+
+/* ---------- Baris pencarian + tombol filter (.sr/.search/.fb/.menu) ---------- */
+.cx-sr {
+  position: relative;
+  display: flex;
+  gap: calc(8 * var(--u));
+  margin-top: calc(17 * var(--u));
+  height: calc(44 * var(--u));
+}
+.cx-search {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: calc(9 * var(--u));
+  background: #fff;
+  border-radius: calc(22 * var(--u));
+  padding: 0 calc(15 * var(--u));
+  color: #777;
+  min-width: 0;
+}
+.cx-search input {
+  flex: 1;
+  min-width: 0;
+  font-size: calc(10 * var(--u));
+}
+.cx-search input::placeholder {
+  color: #777;
+}
+.cx-search .cx-i {
+  flex: none;
+}
+/* Kolom isian mandiri (catatan/nama) memakai pola .search yang sama,
+   dengan tinggi baris yang sama seperti di dalam .sr (44). */
+.cx-field {
+  height: calc(44 * var(--u));
+  margin-bottom: calc(8 * var(--u));
+}
+.cx-fb {
+  /* CSS sumber menulis width:44px, TETAPI render nyata file desain di
+     browser (terukur: offsetWidth 33px dari 274px, konsisten di semua
+     jalan) menampilkan tombol ini menyusut menjadi 33px — elips
+     33×44 — karena susunan flex baris pencariannya. Yang diikuti di
+     sini adalah geometri RENDER file desain (33), bukan angka mentah
+     CSS-nya, agar tampilan identik dengan file aslinya. */
+  width: calc(33 * var(--u));
+  height: calc(44 * var(--u));
+  border-radius: 50%;
+  background: var(--r);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  padding: 0;
+}
+.cx-menu {
+  position: absolute;
+  right: 0;
+  top: calc(50 * var(--u));
+  width: calc(150 * var(--u));
+  max-height: calc(320 * var(--u));
+  overflow-y: auto;
+  background: #fff;
+  border-radius: calc(12 * var(--u));
+  box-shadow: 0 calc(8 * var(--u)) calc(24 * var(--u)) #0003;
+  padding: calc(6 * var(--u));
+  z-index: 6;
+}
+.cx-menu button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: calc(8 * var(--u)) calc(10 * var(--u));
+  font-size: calc(10 * var(--u));
+  font-weight: 600;
+  border-radius: calc(8 * var(--u));
+}
+.cx-menu button.on {
+  background: var(--r);
+  color: #fff;
+}
+
+/* ---------- Pil kategori (.chips) ---------- */
+.cx-chips {
+  display: flex;
+  gap: calc(9 * var(--u));
+  margin: calc(15 * var(--u)) calc(-15 * var(--u)) 0;
+  padding: 0 calc(15 * var(--u));
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.cx-chips::-webkit-scrollbar,
+.cx-row::-webkit-scrollbar,
+.cx-info::-webkit-scrollbar {
+  display: none;
+}
+.cx-chips button {
+  flex: none;
+  height: calc(29 * var(--u));
+  padding: 0 calc(21 * var(--u));
+  border-radius: calc(15 * var(--u));
+  background: #fff;
+  font-size: calc(10.5 * var(--u));
+  font-weight: 600;
+}
+.cx-chips button.on {
+  background: var(--r);
+  color: #fff;
+}
+
+/* ---------- Kepala seksi (.sh) ---------- */
+.cx-sh {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: calc(20 * var(--u));
+}
+.cx-sh h2 {
+  font-size: calc(12.5 * var(--u));
+  font-weight: 700;
+}
+.cx-sh button {
+  font-size: calc(10.5 * var(--u));
+  font-weight: 700;
+  color: var(--r);
+  padding: 0;
+}
+
+/* ---------- Baris & kartu menu (.row/.card) ---------- */
+.cx-row {
+  display: flex;
+  gap: calc(7 * var(--u));
+  margin: calc(9 * var(--u)) calc(-15 * var(--u)) 0;
+  padding: 0 calc(15 * var(--u));
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.cx-row-g {
+  flex-wrap: wrap;
+  overflow: visible;
+}
+.cx-row-g .cx-card {
+  width: calc(50% - calc(3.5 * var(--u)));
+}
+.cx-card {
+  position: relative;
+  flex: none;
+  width: calc(97 * var(--u));
+  height: calc(162 * var(--u));
+  background: #fff;
+  border-radius: calc(12 * var(--u));
+  padding: 0 calc(9 * var(--u));
+  display: flex;
+  flex-direction: column;
+  cursor: pointer;
+}
+.cx-card .cx-im {
+  width: 100%;
+  height: calc(68 * var(--u));
+  margin-top: calc(20 * var(--u));
+  display: block;
+  object-fit: cover;
+}
+/* Menu habis: foto yang sama, diredupkan — bahasa visual desain untuk
+   keadaan nonaktif (tanpa elemen/bayangan baru). */
+.cx-card .cx-im-off {
+  opacity: 0.45;
+  filter: grayscale(1);
+}
+.cx-card > b {
+  margin-top: calc(15 * var(--u));
+  font-size: calc(10.5 * var(--u));
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cx-card > small {
+  margin-top: calc(5 * var(--u));
+  font-size: calc(8.5 * var(--u));
+  color: #666;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cx-pr {
+  margin-top: auto;
+  padding-bottom: calc(10 * var(--u));
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.cx-pr b {
+  font-size: calc(10.5 * var(--u));
+  font-weight: 700;
+  white-space: nowrap;
+}
+.cx-hr {
+  position: absolute;
+  right: calc(9 * var(--u));
+  top: calc(9 * var(--u));
+  color: var(--r);
+  padding: 0;
+}
+.cx-hr .cx-i {
+  width: calc(14 * var(--u));
+  height: calc(14 * var(--u));
+}
+.cx-hr.on .cx-i {
+  fill: var(--r);
+}
+.cx-ad {
+  width: calc(15 * var(--u));
+  height: calc(15 * var(--u));
+  flex: none;
+  border-radius: calc(3 * var(--u));
+  background: var(--r);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  padding: 0;
+}
+.cx-ad .cx-i {
+  width: calc(10 * var(--u));
+  height: calc(10 * var(--u));
+  stroke-width: 3;
+}
+.cx-ad:disabled {
+  opacity: 0.35;
+}
+.cx-em {
+  margin: calc(20 * var(--u)) 0;
+  font-size: calc(11 * var(--u));
+  color: #777;
+  width: 100%;
+}
+
+/* ---------- Navigasi bawah (.nav/.bd) ---------- */
+.cx-nav {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(calc(14 * var(--u)) + env(safe-area-inset-bottom, 0px));
+  width: calc(206 * var(--u));
+  height: calc(44 * var(--u));
+  border-radius: calc(24 * var(--u));
+  background: var(--r);
+  display: flex;
+  justify-content: space-around;
+  align-items: center;
+  color: #fff;
+  z-index: 40;
+}
+.cx-nav button {
+  position: relative;
+  width: calc(30 * var(--u));
+  height: calc(30 * var(--u));
+  display: grid;
+  place-items: center;
+  opacity: 0.9;
+  padding: 0;
+  color: #fff;
+}
+.cx-nav .cx-i {
+  width: calc(16 * var(--u));
+  height: calc(16 * var(--u));
+}
+.cx-nav button.on {
+  opacity: 1;
+}
+.cx-nav button.on .cx-i {
+  fill: #fff;
+}
+.cx-bd {
+  position: absolute;
+  right: calc(-1 * var(--u));
+  top: calc(-1 * var(--u));
+  min-width: calc(15 * var(--u));
+  height: calc(15 * var(--u));
+  border-radius: calc(8 * var(--u));
+  background: #fff;
+  color: var(--r);
+  font-size: calc(9 * var(--u));
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  padding: 0 calc(3 * var(--u));
+}
+
+/* ---------- Layar tab: judul (.pt) ---------- */
+.cx-pt {
+  font-size: calc(17 * var(--u));
+  font-weight: 700;
+  margin-bottom: calc(12 * var(--u));
+}
+
+/* ---------- Baris keranjang (.ci/.qc) ---------- */
+.cx-ci {
+  display: flex;
+  align-items: center;
+  gap: calc(10 * var(--u));
+  background: #fff;
+  border-radius: calc(12 * var(--u));
+  padding: calc(8 * var(--u)) calc(10 * var(--u));
+  margin-bottom: calc(8 * var(--u));
+}
+.cx-ci .cx-im {
+  width: calc(46 * var(--u));
+  height: calc(40 * var(--u));
+  flex: none;
+  object-fit: cover;
+  display: block;
+}
+.cx-ci .cx-main {
+  flex: 1;
+  min-width: 0;
+}
+.cx-ci b {
+  display: block;
+  font-size: calc(10.5 * var(--u));
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cx-ci .cx-sub {
+  display: block;
+  font-size: calc(8.5 * var(--u));
+  color: #666;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cx-ci .cx-price {
+  font-size: calc(10 * var(--u));
+  color: var(--r);
+  font-weight: 700;
+}
+.cx-qc {
+  display: flex;
+  align-items: center;
+  gap: calc(6 * var(--u));
+  font-size: calc(11 * var(--u));
+  font-weight: 700;
+}
+.cx-qc button {
+  width: calc(20 * var(--u));
+  height: calc(20 * var(--u));
+  border-radius: 50%;
+  background: var(--r);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  padding: 0;
+}
+.cx-qc .cx-i {
+  width: calc(11 * var(--u));
+  height: calc(11 * var(--u));
+  stroke-width: 3;
+}
+
+/* ---------- Total & tombol aksi (.tot/.btn) ---------- */
+.cx-tot {
+  display: flex;
+  justify-content: space-between;
+  font-size: calc(12 * var(--u));
+  font-weight: 700;
+  margin: calc(14 * var(--u)) calc(2 * var(--u));
+}
+.cx-btn {
+  width: 100%;
+  height: calc(42 * var(--u));
+  border-radius: calc(21 * var(--u));
+  background: var(--r);
+  color: #fff;
+  font-size: calc(12 * var(--u));
+  font-weight: 700;
+  padding: 0;
+}
+.cx-btn:disabled {
+  opacity: 0.4;
+}
+
+/* ---------- Layar profil/meja (.big/.ctr/.li) ---------- */
+.cx-big {
+  width: calc(72 * var(--u));
+  height: calc(72 * var(--u));
+  border-radius: 50%;
+  overflow: hidden;
+  margin: calc(6 * var(--u)) auto calc(10 * var(--u));
+}
+.cx-big img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+}
+.cx-ctr {
+  text-align: center;
+  font-size: calc(14 * var(--u));
+  font-weight: 700;
+  margin-bottom: calc(16 * var(--u));
+}
+.cx-li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: calc(10 * var(--u));
+  background: #fff;
+  border-radius: calc(12 * var(--u));
+  padding: calc(12 * var(--u));
+  margin-bottom: calc(8 * var(--u));
+  font-size: calc(11 * var(--u));
+  font-weight: 600;
+}
+.cx-li .cx-v {
+  color: var(--r);
+  font-weight: 700;
+  text-align: right;
+}
+.cx-li button.cx-v {
+  padding: 0;
+  font: inherit;
+}
+
+/* ---------- Blok pesanan (layar profil) ----------
+   Permukaan & tipografi menyalin .li/.ds apa adanya (putih, radius 12,
+   padding 12; teks 10–11px) — bukan gaya baru, hanya susunan baris
+   untuk data pesanan yang memang tidak ada di file desain. */
+.cx-ob {
+  background: #fff;
+  border-radius: calc(12 * var(--u));
+  padding: calc(12 * var(--u));
+  margin-bottom: calc(8 * var(--u));
+}
+.cx-ob-h {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: calc(11 * var(--u));
+  font-weight: 600;
+}
+.cx-ob-h span {
+  color: var(--r);
+  font-weight: 700;
+  text-align: right;
+}
+.cx-ob-it {
+  display: flex;
+  justify-content: space-between;
+  gap: calc(8 * var(--u));
+  font-size: calc(10 * var(--u));
+  line-height: calc(14 * var(--u));
+  margin-top: calc(4 * var(--u));
+  color: #222;
+}
+.cx-ob-it .cx-v {
+  color: var(--r);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* ---------- Pilihan di tab Detail (varian/tambahan/catatan) ----------
+   Tombolnya menyalin persis pil desain (.chips/.tabs button: tinggi 29,
+   padding 0 21, radius 15, 10.5px/600, aktif = merah terisi). */
+.cx-sec {
+  margin-top: calc(15 * var(--u));
+}
+.cx-sec h3 {
+  font-size: calc(12.5 * var(--u));
+  font-weight: 700;
+  margin-bottom: calc(9 * var(--u));
+}
+.cx-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(9 * var(--u));
+}
+.cx-pills button,
+.cx-pills span {
+  height: calc(29 * var(--u));
+  padding: 0 calc(21 * var(--u));
+  border-radius: calc(15 * var(--u));
+  background: #fff;
+  font-size: calc(10.5 * var(--u));
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+}
+.cx-pills button.on,
+.cx-pills span.on {
+  background: var(--r);
+  color: #fff;
+}
+
+/* ---------- Detail produk (.p2: .hero/.info/.ft) ---------- */
+.cx-detail {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  top: 0;
+  width: min(100vw, 480px);
+  height: 100dvh;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  font-family: "Figtree", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color: #111;
+  line-height: normal;
+}
+.cx-hero {
+  position: relative;
+  height: calc(266 * var(--u));
+  flex: none;
+  background: var(--r);
+  border-bottom-left-radius: calc(160 * var(--u)) calc(130 * var(--u));
+}
+.cx-back {
+  position: absolute;
+  left: calc(14 * var(--u));
+  top: calc(37 * var(--u));
+  width: calc(29 * var(--u));
+  height: calc(29 * var(--u));
+  border-radius: 50%;
+  background: #fff;
+  color: #111;
+  display: grid;
+  place-items: center;
+  padding: 0;
+}
+.cx-back .cx-i {
+  width: calc(14 * var(--u));
+  height: calc(14 * var(--u));
+}
+.cx-dots {
+  position: absolute;
+  right: calc(16 * var(--u));
+  top: calc(43 * var(--u));
+  width: calc(18 * var(--u));
+  height: calc(18 * var(--u));
+  color: #fff;
+  padding: 0;
+}
+.cx-dots .cx-i {
+  width: calc(14 * var(--u));
+  height: calc(14 * var(--u));
+  fill: #fff;
+  stroke: none;
+  margin: 0 auto;
+}
+.cx-hb {
+  position: absolute;
+  left: calc(38 * var(--u));
+  top: calc(35 * var(--u));
+  width: calc(220 * var(--u));
+  height: calc(188 * var(--u));
+  filter: drop-shadow(0 calc(14 * var(--u)) calc(12 * var(--u)) rgba(0, 0, 0, 0.28));
+  padding: 0;
+  display: block;
+}
+.cx-hb > * {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+}
+.cx-hb .cx-hb-off {
+  opacity: 0.55;
+  filter: grayscale(1);
+}
+.cx-info {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: calc(76 * var(--u)) calc(14 * var(--u)) calc(10 * var(--u));
+  scrollbar-width: none;
+}
+.cx-tr {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: calc(8 * var(--u));
+}
+.cx-tr h2 {
+  font-size: calc(17 * var(--u));
+  font-weight: 700;
+}
+.cx-tr span {
+  font-size: calc(17 * var(--u));
+  font-weight: 700;
+  color: var(--r);
+  white-space: nowrap;
+}
+.cx-ct {
+  margin-top: calc(6 * var(--u));
+  font-size: calc(9 * var(--u));
+  font-weight: 700;
+}
+.cx-tabs {
+  display: flex;
+  gap: calc(8 * var(--u));
+  margin-top: calc(13 * var(--u));
+}
+.cx-tabs button {
+  height: calc(29 * var(--u));
+  padding: 0 calc(21 * var(--u));
+  border-radius: calc(15 * var(--u));
+  background: #fff;
+  font-size: calc(10.5 * var(--u));
+  font-weight: 600;
+}
+.cx-tabs button.on {
+  background: var(--r);
+  color: #fff;
+}
+.cx-ds {
+  margin-top: calc(15 * var(--u));
+  font-size: calc(10 * var(--u));
+  line-height: calc(14.5 * var(--u));
+  font-weight: 500;
+  color: #222;
+}
+.cx-ds button {
+  color: var(--r);
+  font-weight: 700;
+  padding: 0;
+  font: inherit;
+}
+.cx-rv {
+  margin-top: calc(12 * var(--u));
+  font-size: calc(10 * var(--u));
+  line-height: calc(14 * var(--u));
+}
+.cx-rv b {
+  font-size: calc(10.5 * var(--u));
+}
+.cx-rv i {
+  color: var(--r);
+  font-style: normal;
+  margin-left: calc(4 * var(--u));
+}
+.cx-rv p {
+  margin: calc(2 * var(--u)) 0 calc(10 * var(--u));
+  color: #333;
+}
+.cx-ft {
+  flex: none;
+  display: flex;
+  gap: calc(9 * var(--u));
+  padding: calc(12 * var(--u)) calc(14 * var(--u)) calc(30 * var(--u));
+}
+.cx-qty {
+  width: calc(106 * var(--u));
+  height: calc(44 * var(--u));
+  flex: none;
+  border-radius: calc(22 * var(--u));
+  background: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 calc(8 * var(--u));
+  font-size: calc(12 * var(--u));
+  font-weight: 600;
+}
+.cx-qty button {
+  width: calc(29 * var(--u));
+  height: calc(29 * var(--u));
+  border-radius: 50%;
+  background: var(--r);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  padding: 0;
+}
+.cx-qty button:disabled {
+  opacity: 0.4;
+}
+.cx-qty .cx-i {
+  width: calc(14 * var(--u));
+  height: calc(14 * var(--u));
+  stroke-width: 2.6;
+}
+.cx-atc {
+  flex: 1;
+  height: calc(44 * var(--u));
+  border-radius: calc(22 * var(--u));
+  background: var(--r);
+  color: #fff;
+  font-size: calc(12.5 * var(--u));
+  font-weight: 700;
+  padding: 0;
+}
+.cx-atc:disabled {
+  opacity: 0.4;
+}

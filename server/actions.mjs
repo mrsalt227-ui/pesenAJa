@@ -18,6 +18,10 @@
 // @interface_vault (murni tampilan di client, server tidak berubah).
 // v1.6.1: perbaikan responsivitas & ketepatan visual halaman pelanggan
 // di HP (murni tampilan di client, server tidak berubah).
+// v1.7.0: halaman pelanggan di-porsi harfiah dari file desain HTML
+// pemilik ("Choose Your Favorite Food", font Figtree, merah #a30b11) —
+// desain tidak diubah; hanya gambar/data asli + fitur yang dimasukkan
+// (murni tampilan di client, server tidak berubah).
 import { loadDb, saveDb, uid } from "./db.mjs";
 
 const settingsOut = (s) =>

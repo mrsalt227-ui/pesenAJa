@@ -44,19 +44,21 @@
   --font-ui: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
   --font-display: "Fraunces", Georgia, "Times New Roman", serif;
 
-  /* v1.6.0 — Palet MERAH PUTIH ala referensi @interface_vault, khusus
-     halaman pelanggan (QR): putih bersih di atas abu hangat sangat muda,
-     SATU warna aksen merah pekat, teks nyaris hitam, abu sekunder.
-     Hanya dipakai lewat variabel --cust-* / kelas .cust-* di komponen
-     pelanggan, jadi tampilan staf tidak ikut berubah. */
-  --cust-bg: #faf7f5;
+  /* v1.7.0 — Palet halaman pelanggan mengikuti file desain HTML
+     pemilik ("Choose Your Favorite Food"): merah --r #a30b11 di atas
+     latar #f5f5f5. Gaya lengkap halaman pelanggan ada di customer.css
+     (kelas .cx-*); variabel --cust-* di sini hanya tersisa untuk modal
+     pelanggan yang dipertahankan dari v1.6.1 (pembayaran & ulasan),
+     agar merahnya sama persis dengan desain. Tampilan staf tidak
+     memakai variabel ini. */
+  --cust-bg: #f5f5f5;
   --cust-paper: #ffffff;
-  --cust-ink: #1c1917;
-  --cust-dim: #8a8287;
-  --cust-line: #f0e7e3;
-  --cust-red: #b3001b;
-  --cust-red-dark: #8a0015;
-  --cust-red-soft: #fdecef;
+  --cust-ink: #111111;
+  --cust-dim: #777777;
+  --cust-line: #eeeeee;
+  --cust-red: #a30b11;
+  --cust-red-dark: #7e080e;
+  --cust-red-soft: #f9e9ea;
 }
 
 @layer base {
@@ -69,44 +71,8 @@
   .font-display { font-family: var(--font-display); }
 }
 
-/* ---------- Merah Putih (pelanggan, v1.6.0) ---------- */
-.cust-page {
-  background: var(--cust-bg);
-  color: var(--cust-ink);
-}
-.cust-card {
-  background: var(--cust-paper);
-  border: 1px solid var(--cust-line);
-  box-shadow: 0 1px 2px rgba(28, 25, 23, 0.04), 0 14px 30px -18px rgba(179, 0, 27, 0.22);
-}
-.cust-scroll-x { scrollbar-width: none; }
-.cust-scroll-x::-webkit-scrollbar { display: none; }
-
-/* v1.6.1 — disiplin mobile halaman pelanggan (perbaikan dari uji HP
-   pemilik: halaman TIDAK boleh meluap horizontal, baris Menu Populer
-   mengunci gulir per kartu (scroll-snap), dan nama menu dibatasi dua
-   baris agar semua kartu sama tinggi. */
-.cust-page { overflow-x: clip; }
-.cust-pop-row { scroll-snap-type: x mandatory; }
-.cust-pop-row > * { scroll-snap-align: start; }
-.cust-clamp2 {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
-@keyframes cust-rise {
-  from { opacity: 0; transform: translateY(10px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-.cust-rise { animation: cust-rise 0.45s ease both; }
-@keyframes cust-pop {
-  0% { transform: scale(1); }
-  40% { transform: scale(1.3); }
-  100% { transform: scale(1); }
-}
-.cust-pop { animation: cust-pop 0.35s ease; }
+/* Halaman pelanggan v1.7.0: seluruh gayanya ada di customer.css
+   (porsi harfiah file desain HTML pemilik, kelas .cx-*). */
 
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; }

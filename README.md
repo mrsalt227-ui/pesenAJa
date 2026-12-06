@@ -12,6 +12,43 @@ Panduan deploy ke **Vercel** ada di file terpisah: **`PANDUAN-VERCEL.md`**
 (full-stack satu domain, dengan catatan jujur soal data sementara di
 Vercel).
 
+> **Perubahan v1.7.0 — halaman pelanggan di-porsi HARFIAH dari file
+> desain HTML yang diberikan pemilik** ("Choose Your Favorite Food",
+> ekspor Stitch, font **Figtree**; salinan referensi tersimpan di
+> `.src/validate/design-reference-v170.html`): atas instruksi pemilik,
+> desain **tidak diubah sama sekali** — yang diganti hanya gambar →
+> foto/data menu asli aplikasi, dan fitur dimasukkan memakai pola
+> elemen desain itu sendiri. Merah desain **`#a30b11`** di atas latar
+> **`#f5f5f5`**; seluruh ukuran memakai penskalaan yang sama seperti
+> fungsi `fit()` file HTML (desain 274px diskalakan ke lebar layar).
+> Layar menu persis desain: avatar + lonceng, judul dua baris dengan
+> satu kata merah ("Pilih / Makanan **Favoritmu**"), pencarian +
+> tombol filter bulat merah (menu dropdown desain kini berisi urutan
+> harga bawaan desain + filter label), pil kategori, **Popular Food**
+> (logika popularitas aplikasi) dan **Nearest** (seluruh menu) —
+> keduanya baris geser yang bisa dibuka jadi grid lewat "See All",
+> persis perilaku desain. Kartu: hati kanan atas, foto asli, nama,
+> kategori, harga Rupiah, tombol **+** yang langsung menambah ke
+> keranjang (perilaku desain). **Detail produk** persis layar kedua
+> desain: panel merah raksasa melengkung berisi foto besar (ketuk =
+> zoom), tombol kembali bulat putih, titik-tiga = favorit, nama +
+> harga merah, tab pil **Detail | Ulasan**, deskripsi "See more.",
+> stepper jumlah, dan **Add to Cart**; varian/tambahan/catatan per
+> item ada di tab Detail sebagai pil desain. **Keranjang** memakai
+> layar bawaan desain (baris `.ci` + stepper, rincian subtotal/pajak
+> 11%/service 5% sebagai baris `.li`, total, tombol Checkout) —
+> menggantikan modal keranjang lama. Karena desain tidak punya kartu
+> sesi, **mulai sesi meja** tinggal di layar **Profil/Meja** (avatar
+> besar + baris-baris `.li` desain: meja, restoran, jam buka, alamat,
+> bahasa ID/EN, status sesi) dan checkout membukanya otomatis bila
+> belum mulai; layar yang sama memuat **Panggil Pelayan** (pil desain)
+> dan **Pesanan Saya + lacak status** (kemajuan sebagai pil terisi).
+> Menu habis tampil redup berlabel **Habis**, tidak bisa dipesan
+> (server tetap menolak). Modal pembayaran & ulasan dipertahankan
+> dari v1.6.1 dengan merah yang disamakan ke `#a30b11`. **Aplikasi
+> staf TIDAK berubah**; logika/API/database tidak berubah, QR meja
+> tidak perlu dicetak ulang, payment tetap sandbox.
+>
 > **Perubahan v1.6.1 — perbaikan responsivitas & ketepatan visual
 > halaman pelanggan di HP (dari uji langsung pemilik di ponselnya):**
 > Wadah halaman pelanggan kini **maks 480px di tengah** dengan padding
