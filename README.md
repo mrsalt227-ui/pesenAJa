@@ -12,6 +12,37 @@ Panduan deploy ke **Vercel** ada di file terpisah: **`PANDUAN-VERCEL.md`**
 (full-stack satu domain, dengan catatan jujur soal data sementara di
 Vercel).
 
+> **Perubahan v1.6.0 — rombak UI/UX halaman pelanggan mengikuti desain
+> referensi yang dipilih pemilik (aplikasi makanan merah-putih karya
+> @interface_vault), menggantikan tema Rasa Nusantara v1.5.0:**
+> Halaman pemesanan pelanggan (QR meja) kini **putih bersih di atas abu
+> hangat sangat muda dengan SATU warna aksen: merah pekat `#b3001b`** —
+> tanpa warna aksen lain. Kepala halaman: **avatar resto bulat**, status
+> buka & tombol bahasa **ID/EN** di kanan, lalu **judul besar dua baris
+> dengan satu kata merah** (“Mau Makan Apa / Hari **Ini?**”) dan lencana
+> meja merah. Kolom **pencarian putih membulat penuh** berbayang lembut
+> dengan **tombol filter bulat merah** di sampingnya (membuka filter
+> label Pedas/Best Seller/Vegetarian/dll.), **pil kategori** (aktif =
+> merah terisi), baris geser **Menu Populer** (logika data sama seperti
+> “Paling Disukai Keluarga” v1.5.0), lalu **grid menu dua kolom**.
+> Kartu menu: putih radius ±20px, foto di atas, **ikon hati** di kanan
+> atas foto = **favorit lokal pelanggan** (tersimpan di perangkat),
+> nama tebal, kategori abu, harga merah, tombol **+** merah kecil.
+> **Menu habis kini DITAMPILKAN** berlabel **Habis** (redup, tidak bisa
+> dipesan; server tetap menolak sebagai pengaman). **Detail produk**:
+> panel **merah raksasa** bersudut bawah membulat berisi foto besar
+> (tetap bisa di-zoom), tombol kembali bulat putih, nama + harga merah
+> sebaris, tab pil **Detail | Ulasan** (ulasan produk dari data ulasan
+> yang ada), stepper jumlah lingkaran merah, dan pil besar **Tambah ke
+> Keranjang** berisi total baris. Navigasi bawah kini **pil merah
+> melayang** berisi ikon Menu, Favorit, Keranjang (lencana jumlah,
+> membuka modal keranjang/checkout yang sama), dan Pesanan. Panel
+> Panggil Pelayan, lacak status, modal keranjang/pembayaran/ulasan ikut
+> berbahasa merah-putih. **Aplikasi staf (Waiter/KDS/Kasir/Admin) TIDAK
+> berubah tampilannya**, tidak ada perubahan logika/API/database: QR
+> meja tidak perlu dicetak ulang, tidak ada migration baru, payment
+> tetap sandbox.
+>
 > **Perubahan v1.5.0 — rombak UI/UX halaman pelanggan: tema “Rasa
 > Nusantara” (konsep nomor 3 yang dipilih pemilik):**
 > Halaman pemesanan pelanggan (QR meja) kini bertema hangat lokal —

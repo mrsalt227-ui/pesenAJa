@@ -44,20 +44,19 @@
   --font-ui: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
   --font-display: "Fraunces", Georgia, "Times New Roman", serif;
 
-  /* v1.5.0 — Palet RASA NUSANTARA, khusus halaman pelanggan (QR).
-     Warna rempah: cabai, kunyit, daun pisang, di atas krem hangat.
+  /* v1.6.0 — Palet MERAH PUTIH ala referensi @interface_vault, khusus
+     halaman pelanggan (QR): putih bersih di atas abu hangat sangat muda,
+     SATU warna aksen merah pekat, teks nyaris hitam, abu sekunder.
      Hanya dipakai lewat variabel --cust-* / kelas .cust-* di komponen
      pelanggan, jadi tampilan staf tidak ikut berubah. */
-  --cust-cream: #fdf6ec;
-  --cust-paper: #fffaf1;
-  --cust-ink: #3d2417;
-  --cust-dim: #8a6a52;
-  --cust-line: #ecd9bd;
-  --cust-chili: #c2410c;
-  --cust-chili-dark: #7c2d12;
-  --cust-turmeric: #d97706;
-  --cust-leaf: #4d7c0f;
-  --cust-leaf-soft: #eef3d8;
+  --cust-bg: #faf7f5;
+  --cust-paper: #ffffff;
+  --cust-ink: #1c1917;
+  --cust-dim: #8a8287;
+  --cust-line: #f0e7e3;
+  --cust-red: #b3001b;
+  --cust-red-dark: #8a0015;
+  --cust-red-soft: #fdecef;
 }
 
 @layer base {
@@ -70,37 +69,15 @@
   .font-display { font-family: var(--font-display); }
 }
 
-/* ---------- Rasa Nusantara (pelanggan) ---------- */
+/* ---------- Merah Putih (pelanggan, v1.6.0) ---------- */
 .cust-page {
-  background:
-    radial-gradient(ellipse 90% 340px at 50% -120px, rgba(217, 119, 6, 0.16), transparent 70%),
-    var(--cust-cream);
+  background: var(--cust-bg);
   color: var(--cust-ink);
 }
 .cust-card {
   background: var(--cust-paper);
   border: 1px solid var(--cust-line);
-  box-shadow: 0 1px 2px rgba(124, 45, 18, 0.05), 0 10px 24px -14px rgba(124, 45, 18, 0.28);
-}
-/* Pita motif kawung/batik tipis (murni CSS, tanpa gambar). */
-.batik-band {
-  background-color: var(--cust-chili-dark);
-  background-image:
-    radial-gradient(circle at 50% 50%, rgba(245, 158, 11, 0.55) 0 2.5px, transparent 3.5px),
-    radial-gradient(circle at 0% 0%, rgba(253, 246, 236, 0.16) 0 9px, transparent 10px),
-    radial-gradient(circle at 100% 0%, rgba(253, 246, 236, 0.16) 0 9px, transparent 10px),
-    radial-gradient(circle at 0% 100%, rgba(253, 246, 236, 0.16) 0 9px, transparent 10px),
-    radial-gradient(circle at 100% 100%, rgba(253, 246, 236, 0.16) 0 9px, transparent 10px);
-  background-size: 36px 36px;
-}
-.batik-strip {
-  height: 12px;
-  background-image:
-    radial-gradient(circle at 50% 50%, rgba(194, 65, 12, 0.35) 0 2px, transparent 3px),
-    radial-gradient(circle at 0% 50%, rgba(217, 119, 6, 0.28) 0 6px, transparent 7px),
-    radial-gradient(circle at 100% 50%, rgba(217, 119, 6, 0.28) 0 6px, transparent 7px);
-  background-size: 28px 12px;
-  background-repeat: repeat-x;
+  box-shadow: 0 1px 2px rgba(28, 25, 23, 0.04), 0 14px 30px -18px rgba(179, 0, 27, 0.22);
 }
 .cust-scroll-x { scrollbar-width: none; }
 .cust-scroll-x::-webkit-scrollbar { display: none; }
@@ -111,9 +88,9 @@
 }
 .cust-rise { animation: cust-rise 0.45s ease both; }
 @keyframes cust-pop {
-  0% { transform: translateX(-50%) scale(1); }
-  40% { transform: translateX(-50%) scale(1.045); }
-  100% { transform: translateX(-50%) scale(1); }
+  0% { transform: scale(1); }
+  40% { transform: scale(1.3); }
+  100% { transform: scale(1); }
 }
 .cust-pop { animation: cust-pop 0.35s ease; }
 

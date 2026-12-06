@@ -14,6 +14,8 @@
 // v1.5.0: tema UI pelanggan "Rasa Nusantara" (murni tampilan di client) +
 // tagline & deskripsi seed bernuansa cerita resep keluarga — hanya
 // berlaku untuk database BARU; data live yang sudah ada tidak diubah.
+// v1.6.0: tema UI pelanggan diganti "Merah Putih" ala referensi
+// @interface_vault (murni tampilan di client, server tidak berubah).
 import { loadDb, saveDb, uid } from "./db.mjs";
 
 const settingsOut = (s) =>
