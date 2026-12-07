@@ -12,6 +12,26 @@ Panduan deploy ke **Vercel** ada di file terpisah: **`PANDUAN-VERCEL.md`**
 (full-stack satu domain, dengan catatan jujur soal data sementara di
 Vercel).
 
+> **Perubahan v1.8.2 — halaman pelanggan tidak bisa di-scroll di Windows, diperbaiki**
+> (keluhan pemilik: "bagian menu gak bisa di scrol di windows" —
+> halaman pelanggan di laptop Windows tidak merespons roda mouse,
+> padahal di HP normal). Akar masalahnya aturan redesign v1.8.0
+> `overflow-x: clip` pada `html, body` (ada di TIGA tempat:
+> `base.css`, `theme.css`, dan `<style>` sebaris di
+> `client/index.html`): nilai `clip` pada elemen akar **merambat ke
+> viewport**, dan kotak `clip` menurut spesifikasi tidak boleh
+> di-scroll dengan cara apa pun — di Chrome Windows pemilik
+> viewport-nya terkunci untuk scroll pengguna. Perbaikannya:
+> `overflow-x: clip` **dipindah ke `#root`** (wadah aplikasi, bukan
+> scroll container dan tidak pernah menjadi viewport), sehingga
+> pemotongan horizontal tetap bekerja persis seperti sebelumnya
+> tetapi document scroller tidak tersentuh. Tidak ada perubahan
+> tampilan sama sekali: screenshot HP 390px identik piksel dengan
+> v1.8.1, dan scroll desktop (roda mouse, trackpad, keyboard,
+> scrollbar) terverifikasi normal sampai item menu terakhir.
+> Tampilan staf, konten, logika, API, dan database tidak berubah.
+> QR meja tidak perlu dicetak ulang.
+
 > **Perubahan v1.8.1 — halaman pelanggan melebar di desktop**
 > (keluhan pemilik dari foto laptopnya: halaman pelanggan tampil
 > sebagai kolom sempit ±480px di tengah layar lebar, "kok gini gak

@@ -8,7 +8,9 @@
     <meta name="description" content="PesenAja — pesan dari meja lewat QR: pilih menu favoritmu dan pesan langsung dari meja." />
     <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@700&family=Instrument+Sans:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet" />
     <style>/* Hallmark · v1.8.0 · genre: editorial · theme: Dose · scope: app */
-html, body { overflow-x: clip; }</style>
+/* v1.8.2: no overflow-x: clip on html/body here either — it propagates
+   to the viewport and can lock wheel scrolling (Windows Chrome). The
+   horizontal clip lives on #root in base.css. */</style>
     <link rel="icon" href="data:," />
     <title>PesenAja</title>
   </head>

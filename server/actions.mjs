@@ -41,6 +41,11 @@
 // 1280px), layar detail dibatasi --cx-detail-wide (720px). Murni
 // tampilan di client (customer.css + tokens.css), server tidak
 // berubah.
+// v1.8.2: perbaikan halaman pelanggan tidak bisa di-scroll di
+// Windows/desktop — overflow-x: clip dipindah dari html/body ke
+// #root (base.css + theme.css) agar tidak merambat ke viewport dan
+// mengunci roda mouse; tampilan HP tidak berubah. Murni tampilan
+// di client, server tidak berubah.
 import { loadDb, saveDb, uid } from "./db.mjs";
 
 const settingsOut = (s) =>

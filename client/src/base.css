@@ -1,5 +1,13 @@
 *, *::before, *::after { box-sizing: border-box; }
-html, body { overflow-x: clip; }
+/* v1.8.2: horizontal clipping lives on the app root (#root), NOT on
+   html/body. An overflow: clip value on html+body propagates to the
+   viewport, and a clip box may not be scrolled by any means — on the
+   owner's Windows Chrome the customer page became unscrollable (the
+   wheel did nothing) while the same page scrolled fine on phones.
+   #root is not a scroll container and never becomes the viewport, so
+   clipping there keeps wide content in check without touching the
+   document scroller. */
+#root { overflow-x: clip; }
 html { scrollbar-color: var(--color-muted) var(--color-paper); scroll-padding-top: var(--space-3xl); }
 body { margin: 0; background: var(--color-paper); color: var(--color-ink); font-family: var(--font-body); font-size: var(--text-md); line-height: 1.55; -webkit-font-smoothing: antialiased; caret-color: var(--color-accent); }
 ::selection { background: color-mix(in oklab, var(--color-accent) 22%, transparent); color: var(--color-ink); }

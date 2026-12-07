@@ -10,7 +10,9 @@
 @import "./base.css" layer(base);
 
 @layer base {
-  html, body { overflow-x: clip; }
+  /* v1.8.2: no overflow-x on html/body here either — see base.css:
+     the clip lives on #root so it can never reach the viewport and
+     block scrolling on desktop Chrome/Windows. */
   button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) {
     min-height: 2.25rem;
   }
