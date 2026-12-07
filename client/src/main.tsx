@@ -23,25 +23,17 @@ class ErrorBoundary extends Component<
   render() {
     if (this.state.error) {
       return (
-        <div style={{ padding: "4rem 1.5rem", textAlign: "center", fontFamily: "system-ui, sans-serif" }}>
-          <p style={{ fontSize: "2.5rem" }} aria-hidden>
-            ⚠️
+        <div className="error-screen">
+          <p className="error-mark" aria-hidden>
+            <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" />
+              <path d="M12 9v4" />
+              <path d="M12 17h.01" />
+            </svg>
           </p>
-          <h1 style={{ fontSize: "1.25rem", fontWeight: 800 }}>Terjadi kesalahan saat menampilkan PesenAja</h1>
-          <p style={{ marginTop: "0.5rem", color: "#57534e", fontSize: "0.875rem" }}>
-            {this.state.error.message}
-          </p>
-          <button
-            onClick={() => window.location.reload()}
-            style={{
-              marginTop: "1rem",
-              borderRadius: "0.75rem",
-              background: "#166534",
-              color: "#fff",
-              padding: "0.5rem 1rem",
-              fontWeight: 700,
-            }}
-          >
+          <h1>Terjadi kesalahan saat menampilkan PesenAja</h1>
+          <p className="error-msg">{this.state.error.message}</p>
+          <button className="error-btn" onClick={() => window.location.reload()}>
             Muat Ulang Halaman
           </button>
         </div>

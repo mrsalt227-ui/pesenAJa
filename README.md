@@ -12,6 +12,21 @@ Panduan deploy ke **Vercel** ada di file terpisah: **`PANDUAN-VERCEL.md`**
 (full-stack satu domain, dengan catatan jujur soal data sementara di
 Vercel).
 
+> **Perubahan v1.8.0 — redesign penuh Hallmark (tema Dose)**
+> atas perintah eksplisit pemilik ("/hallmark redesign semua tanpa
+> terkecuali"): kunci desain Stitch v1.7.x **dicabut** dan SELURUH
+> tampilan diganti sistemnya — halaman pelanggan QR **dan** aplikasi
+> staf (login PIN, Waiter, KDS, Kasir POS, Admin). Sistem baru:
+> tema **Dose** (genre editorial) — latar kertas hangat, tinta
+> hijau-hitam, satu aksen hijau apotek; font **Schibsted Grotesk**
+> (judul), **Instrument Sans** (isi), **DM Mono** (angka); semua
+> warna/font lewat token CSS (tidak ada warna literal), ikon digambar
+> sebagai SVG (tidak ada emoji sebagai ikon), tanpa label kapital
+> berjarak dan tanpa string meta bertitik tengah. **Konten, fitur,
+> logika, API, dan database tidak berubah sama sekali** — yang
+> berubah hanya sistem & komposisi tampilan. QR meja tidak perlu
+> dicetak ulang; payment tetap sandbox.
+>
 > **Perubahan v1.7.2 — layar detail produk dipadatkan** (keluhan
 > pemilik dari screenshot HP-nya: detail "terlalu gendut" sehingga
 > pelanggan tidak sadar varian/tambahan bisa digulir). Atas izin

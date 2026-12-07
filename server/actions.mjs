@@ -31,6 +31,10 @@
 // foto diperkecil, celah putih di bawah panel dibuang, bar aksi
 // menempel permanen di dasar layar detail) — murni tampilan di
 // client, server tidak berubah.
+// v1.8.0: redesign penuh Hallmark (tema Dose, genre editorial) atas
+// perintah pemilik — seluruh tampilan pelanggan + staf diganti
+// sistemnya (token warna/font, ikon SVG, tanpa emoji); logika,
+// API, dan database TIDAK berubah.
 import { loadDb, saveDb, uid } from "./db.mjs";
 
 const settingsOut = (s) =>
