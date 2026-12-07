@@ -1,7 +1,11 @@
 /* PesenAja customer screens (QR table ordering) — v1.8.0 Hallmark redesign.
    Theme: Dose (editorial). Every colour/font comes from tokens.css and
    every spacing value is a --space-* token. Class names (.cx-*) are the
-   app's wiring and are unchanged from earlier versions. */
+   app's wiring and are unchanged from earlier versions.
+   v1.8.1: wide-screen extension at the end of this file — the phone
+   layout (max 480px) is untouched; from 64rem up the container widens
+   to the --cx-wide cap and the menu grid gains columns, while the
+   detail screen stays capped at --cx-detail-wide. */
 
 .cx-gate { margin: calc(-1 * var(--space-md)) calc(-1 * var(--space-sm)) 0; min-height: 100vh; background: var(--color-paper); }
 @media (min-width: 40rem) { .cx-gate { margin-inline: calc(-1 * var(--space-md)); } }
@@ -187,3 +191,24 @@ button.cx-v { border: 0; background: transparent; cursor: pointer; font: inherit
 .cx-atc:hover { background: var(--color-accent-deep); }
 .cx-atc:active { transform: translateY(1px); }
 .cx-atc:disabled { background: var(--color-paper-3); color: var(--color-muted); cursor: not-allowed; transform: none; }
+
+/* Wide screens (v1.8.1) — everything above is the phone layout and is
+   not altered. From 64rem (1024px) up, the customer container widens
+   to the --cx-wide cap, still centred: past the cap the gutters grow,
+   the measure does not. The menu grid gains a third column (a fourth
+   from 80rem / 1280px); the popular rail simply shows more cards.
+   Search and session rows keep a readable measure instead of
+   stretching the full width. The detail screen is a focused ordering
+   surface, so it (and its action bar) stay capped at
+   --cx-detail-wide, centred. Cart, Progress and Profile share the
+   widened .cx container with the menu. */
+@media (min-width: 64rem) {
+  .cx { max-width: var(--cx-wide); }
+  .cx-row-g { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .cx-sr, .cx-srow { max-width: var(--cx-measure); }
+  .cx-detail > * { max-width: var(--cx-detail-wide); }
+  .cx-ft { width: min(100%, var(--cx-detail-wide)); }
+}
+@media (min-width: 80rem) {
+  .cx-row-g { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}

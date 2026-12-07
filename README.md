@@ -12,6 +12,23 @@ Panduan deploy ke **Vercel** ada di file terpisah: **`PANDUAN-VERCEL.md`**
 (full-stack satu domain, dengan catatan jujur soal data sementara di
 Vercel).
 
+> **Perubahan v1.8.1 — halaman pelanggan melebar di desktop**
+> (keluhan pemilik dari foto laptopnya: halaman pelanggan tampil
+> sebagai kolom sempit ±480px di tengah layar lebar, "kok gini gak
+> melebar"). Kini wadah pelanggan **responsif**: di HP tampilannya
+> **persis sama** seperti v1.8.0 (maks 480px di tengah), tetapi dari
+> lebar **1024px** wadah melebar ke token `--cx-wide` (**1120px**,
+> tetap di tengah — di layar yang lebih lebar, yang membesar adalah
+> gutter di kiri-kanan, bukan isinya), grid menu menjadi **3 kolom**
+> (dan **4 kolom** dari 1280px), baris Menu Populer menampilkan
+> lebih banyak kartu, dan baris cari/sesi dibatasi lebar baca
+> `--cx-measure` (640px) agar tidak melar. Layar **detail produk**
+> tetap permukaan fokus: dibatasi `--cx-detail-wide` (**720px**)
+> di tengah, termasuk bar aksinya. Tab Keranjang/Progress/Profil
+> ikut wadah yang melebar. Semua tetap lewat token (tidak ada warna
+> literal baru); tampilan staf, konten, logika, API, dan database
+> tidak berubah. QR meja tidak perlu dicetak ulang.
+>
 > **Perubahan v1.8.0 — redesign penuh Hallmark (tema Dose)**
 > atas perintah eksplisit pemilik ("/hallmark redesign semua tanpa
 > terkecuali"): kunci desain Stitch v1.7.x **dicabut** dan SELURUH

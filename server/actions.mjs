@@ -35,6 +35,12 @@
 // perintah pemilik — seluruh tampilan pelanggan + staf diganti
 // sistemnya (token warna/font, ikon SVG, tanpa emoji); logika,
 // API, dan database TIDAK berubah.
+// v1.8.1: halaman pelanggan responsif di layar lebar — wadah tetap
+// maks 480px di HP, tetapi dari 1024px melebar ke token --cx-wide
+// (1120px, tetap di tengah), grid menu 3 kolom (4 kolom dari
+// 1280px), layar detail dibatasi --cx-detail-wide (720px). Murni
+// tampilan di client (customer.css + tokens.css), server tidak
+// berubah.
 import { loadDb, saveDb, uid } from "./db.mjs";
 
 const settingsOut = (s) =>
