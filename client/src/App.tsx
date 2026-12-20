@@ -167,7 +167,7 @@ const STATUS: Record<string, { label: string; cls: string }> = {
   confirmed: { label: "Dikonfirmasi", cls: "bg-info-soft text-info-deep" },
   preparing: { label: "Sedang Disiapkan", cls: "bg-warn text-ink" },
   ready: { label: "Siap Diambil", cls: "bg-accent-soft text-accent-deep" },
-  delivering: { label: "Dalam Pengantaran", cls: "bg-info text-accent-ink" },
+  delivering: { label: "Dalam Pengantaran", cls: "bg-info text-on-board" },
   served: { label: "Disajikan", cls: "bg-accent text-accent-ink" },
   completed: { label: "Selesai", cls: "bg-paper-3 text-ink-2" },
   cancelled: { label: "Dibatalkan", cls: "bg-error-soft text-error" },
@@ -345,8 +345,8 @@ function ImageZoomModal({ p, onClose }: { p: Product; onClose: () => void }) {
   return (
     <div className="fixed inset-0 z-[70] flex flex-col items-center justify-center bg-ink/90 p-4" role="dialog" aria-label={`Foto ${p.name}`} onClick={onClose}>
       {src ? <img src={src} alt={p.name} className="max-h-[78vh] w-auto max-w-full rounded-card object-contain" /> : <div className="flex h-64 w-64 items-center justify-center rounded-card bg-paper text-7xl font-bold text-accent-deep">{p.name.slice(0, 1)}</div>}
-      <p className="mt-3 text-center text-lg font-bold text-accent-ink">{p.name}</p>
-      <p className="tnum text-center font-display text-lg font-bold text-accent-soft">{rp(p.price)}</p>
+      <p className="mt-3 text-center text-lg font-bold text-on-board">{p.name}</p>
+      <p className="tnum text-center font-display text-lg font-bold text-accent">{rp(p.price)}</p>
       <p className="mt-1 max-w-md text-center text-sm text-on-board-muted">{p.description}</p>
       <button className="mt-4 rounded-full bg-accent px-5 py-2 text-sm font-bold text-accent-ink" onClick={onClose}><AppIcon n="x" size={14} /> Tutup</button>
     </div>
@@ -539,17 +539,17 @@ function downloadText(filename: string, text: string, type = "text/plain") {
 }
 
 const btnGreen =
-  "rounded-input bg-accent px-4 py-2 text-sm font-bold text-accent-ink transition-colors hover:bg-accent-deep disabled:bg-paper-3 disabled:text-muted disabled:cursor-not-allowed";
+  "rounded-full bg-board px-5 py-2.5 text-sm font-bold text-on-board transition-colors hover:bg-board-2 disabled:bg-paper-3 disabled:text-muted disabled:cursor-not-allowed";
 const btnGhost =
-  "rounded-input border border-rule bg-surface px-4 py-2 text-sm font-medium transition-colors hover:bg-paper-2 disabled:bg-paper-3 disabled:text-muted disabled:cursor-not-allowed";
+  "rounded-full border border-rule bg-surface px-5 py-2.5 text-sm font-semibold transition-colors hover:bg-paper-2 disabled:bg-paper-3 disabled:text-muted disabled:cursor-not-allowed";
 const btnDark =
-  "rounded-input bg-accent-deep px-4 py-2 text-sm font-bold text-accent-ink transition-colors hover:bg-accent disabled:bg-paper-3 disabled:text-muted disabled:cursor-not-allowed";
+  "rounded-full bg-accent px-5 py-2.5 text-sm font-extrabold text-accent-ink transition-colors hover:bg-gold-soft disabled:bg-paper-3 disabled:text-muted disabled:cursor-not-allowed";
 const inputCls =
-  "w-full rounded-input border border-rule bg-surface px-3 py-2 text-sm outline-none focus:border-accent";
+  "w-full rounded-input border border-rule bg-surface px-3.5 py-2.5 text-sm outline-none focus:border-accent";
 /* v1.6.0 MERAH PUTIH — gaya KHUSUS halaman pelanggan: tombol pil merah
    pekat + input putih membulat penuh. Komponen staf tidak memakai ini. */
 const btnCust =
-  "rounded-full bg-accent px-4 py-2 text-sm font-bold text-accent-ink transition-colors hover:bg-accent-deep disabled:bg-paper-3 disabled:text-muted disabled:cursor-not-allowed";
+  "rounded-full bg-accent px-4 py-2 text-sm font-extrabold text-accent-ink transition-colors hover:bg-gold-soft disabled:bg-paper-3 disabled:text-muted disabled:cursor-not-allowed";
 const btnCustGhost =
   "rounded-full border border-rule bg-surface px-4 py-2 text-sm font-medium text-ink transition-colors hover:bg-paper-2 disabled:bg-paper-3 disabled:text-muted disabled:cursor-not-allowed";
 const inputCust =
@@ -595,7 +595,7 @@ function StaffLogin({ restaurantName, onLogin }: { restaurantName?: string; onLo
   };
   return (
     <div className="mx-auto max-w-sm py-10">
-      <div className="rounded-card border border-rule bg-surface p-6 shadow-card">
+      <div className="rounded-card border border-rule bg-surface p-6 shadow-card" style={{ borderTop: "6px solid var(--color-gold)" }}>
         <div className="text-center">
           <span className="mx-auto flex items-center justify-center text-accent-deep" aria-hidden><AppIcon n="lock" size={40} /></span>
           <h2 className="mt-3 text-xl font-bold">Masuk Staf</h2>
@@ -733,17 +733,17 @@ export function App() {
     <div className="min-h-screen">
       <AppSprite />
       {!custToken && (
-      <header className="sticky top-0 z-40 bg-accent-deep text-accent-ink shadow">
+      <header className="sticky top-0 z-40 bg-board text-on-board shadow">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-2 px-3 py-2.5">
           <div className="flex items-center gap-2 pr-2">
-            <span className="flex h-9 w-9 items-center justify-center rounded-input bg-accent-ink/10" aria-hidden><AppIcon n="utensils" size={20} /></span>
+            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-gold text-board" aria-hidden><AppIcon n="utensils" size={20} /></span>
             <div className="leading-tight">
               <p className="font-display text-[17px] font-bold">PesenAja</p>
-              <p className="hidden items-center text-[11px] text-accent-soft sm:flex">
+              <p className="hidden items-center text-[11px] text-on-board-muted sm:flex">
                 {data?.settings ? (
                   <>
                     <span>{data.settings.restaurantName}</span>
-                    <span className="ml-2 border-l border-accent-ink/30 pl-2">{data.settings.isOpen ? "Buka" : "Tutup"} {data.settings.openTime}-{data.settings.closeTime}</span>
+                    <span className="ml-2 border-l border-on-board/30 pl-2">{data.settings.isOpen ? "Buka" : "Tutup"} {data.settings.openTime}-{data.settings.closeTime}</span>
                   </>
                 ) : "Solusi Restoran Terintegrasi"}
               </p>
@@ -756,7 +756,7 @@ export function App() {
                   key={r.id}
                   onClick={() => setRole(r.id)}
                   aria-pressed={role === r.id}
-                  className={`rounded-full px-3 py-1.5 text-[13px] font-bold ${role === r.id ? "bg-surface text-accent-deep" : "bg-accent-ink/10 text-accent-ink hover:bg-accent-ink/20"}`}
+                  className={`rounded-full px-3 py-1.5 text-[13px] font-bold ${role === r.id ? "bg-accent text-accent-ink" : "bg-on-board/10 text-on-board hover:bg-on-board/20"}`}
                 >
                   <AppIcon n={r.icon} size={15} /> {r.label}
                 </button>
@@ -765,13 +765,13 @@ export function App() {
           )}
           {session && (
             <div className={`flex items-center gap-2 ${canSwitch ? "" : "ml-auto"}`}>
-              <span className="hidden items-center gap-1.5 rounded-full bg-accent-ink/10 px-3 py-1.5 text-[13px] font-bold sm:flex">
+              <span className="hidden items-center gap-1.5 rounded-full bg-on-board/10 px-3 py-1.5 text-[13px] font-bold sm:flex">
                 <AppIcon n="user" size={15} /> {session.name}
-                <span className="border-l border-accent-ink/30 pl-1.5 font-medium text-accent-soft">{ROLE_LABEL[session.role] ?? session.role}</span>
+                <span className="border-l border-on-board/30 pl-1.5 font-medium text-on-board-muted">{ROLE_LABEL[session.role] ?? session.role}</span>
               </span>
               <button
                 onClick={logoutStaff}
-                className="rounded-full bg-accent-ink/10 px-3 py-1.5 text-[13px] font-bold text-accent-ink hover:bg-accent-ink/20"
+                className="rounded-full bg-on-board/10 px-3 py-1.5 text-[13px] font-bold text-on-board hover:bg-on-board/20"
                 aria-label={`Keluar dari akun ${session.name}`}
               >
                 Keluar
@@ -809,7 +809,7 @@ export function App() {
 
       <div className="pointer-events-none fixed bottom-4 left-1/2 z-[60] flex w-full max-w-md -translate-x-1/2 flex-col items-center gap-2 px-4" aria-live="polite">
         {toasts.map((t) => (
-          <div key={t.id} className={`pointer-events-auto w-full rounded-input px-4 py-2.5 text-center text-sm font-medium text-accent-ink shadow-lg ${t.ok ? "bg-accent-deep" : "bg-error"}`}>
+          <div key={t.id} className={`pointer-events-auto w-full rounded-input px-4 py-2.5 text-center text-sm font-medium text-on-board shadow-lg ${t.ok ? "bg-board" : "bg-error"}`}>
             {t.msg}
           </div>
         ))}
@@ -966,6 +966,11 @@ function CxSprite() {
         <symbol id="cx-cart" viewBox="0 0 24 24"><path d="M3 4h2.5l2.2 11h10.3l2-8H6.5" /><circle cx="9" cy="19.5" r="1.4" /><circle cx="17" cy="19.5" r="1.4" /></symbol>
         <symbol id="cx-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4.5 3.5-7 8-7s8 2.5 8 7z" /></symbol>
         <symbol id="cx-check" viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6.5" /></symbol>
+        <symbol id="cx-grid" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="2" /><rect x="13.5" y="3.5" width="7" height="7" rx="2" /><rect x="3.5" y="13.5" width="7" height="7" rx="2" /><rect x="13.5" y="13.5" width="7" height="7" rx="2" /></symbol>
+        <symbol id="cx-food" viewBox="0 0 24 24"><path d="M7 3v18" /><path d="M4 3v5a3 3 0 0 0 6 0V3" /><path d="M17 3c-1.8 1.2-2.5 3.6-2.5 6 0 2.2 1 3.5 2.5 3.5V21" /></symbol>
+        <symbol id="cx-drink" viewBox="0 0 24 24"><path d="M5 4h14l-1.6 16a2 2 0 0 1-2 1.8H8.6a2 2 0 0 1-2-1.8z" /><path d="M5.6 10h12.8" /><path d="M14 4l2.5-2" /></symbol>
+        <symbol id="cx-cake" viewBox="0 0 24 24"><path d="M4 21h16" /><path d="M5 21v-5h14v5" /><path d="M5 16c1.5 1.2 3 1.2 4.5 0 1.5 1.2 3 1.2 4.5 0 1.5 1.2 3.5 1.2 5 0" /><path d="M12 10V7" /><circle cx="12" cy="5" r="1.1" /></symbol>
+        <symbol id="cx-snack" viewBox="0 0 24 24"><path d="M12 3l2.2 4.6L19 9l-3.6 3.4.9 5L12 15l-4.3 2.4.9-5L5 9l4.8-1.4z" /></symbol>
       </defs>
     </svg>
   );
@@ -1042,6 +1047,15 @@ function cxCardLabel(p: Product, lang: Lang): string {
    standar langsung ke keranjang (perilaku file desain). Menu habis:
    foto diredupkan + harga diganti label "Habis" + tombol + nonaktif —
    bahasa visual desain untuk keadaan nonaktif, tanpa elemen baru. */
+/* Ikon tile kategori (desain 8): ditebak dari nama kategori. */
+function cxCatIcon(name: string): string {
+  const n = name.toLowerCase();
+  if (/minum|drink|kopi|coffee|teh|jus/.test(n)) return "drink";
+  if (/dessert|manis|cake|kue|puding/.test(n)) return "cake";
+  if (/snack|camilan|goreng/.test(n)) return "snack";
+  return "food";
+}
+
 function CxCard({
   p,
   lang,
@@ -1085,9 +1099,10 @@ function CxCard({
         <CxIcon n="heart" />
       </button>
       <ProductImg p={p} cust className={`cx-im${soldOut ? " cx-im-off" : ""}`} />
+      <div className="cx-card-body">
+      <span className="cx-badge">{cxCardLabel(p, lang) || categoryName}</span>
       <b>{p.name}</b>
-      <small>{categoryName}</small>
-      {cxCardLabel(p, lang) && <span className="cx-tag">{cxCardLabel(p, lang)}</span>}
+      <small>{p.description || categoryName}</small>
       <div className="cx-pr">
         {soldOut ? (
           <b className="cx-off">{tr(lang, "soldOut")}</b>
@@ -1105,6 +1120,7 @@ function CxCard({
         >
           <CxIcon n="plus" />
         </button>
+      </div>
       </div>
     </div>
   );
@@ -1496,12 +1512,13 @@ function CustomerView({ data, token }: { data: CustomerState; token: string }) {
   const [orderNote, setOrderNote] = useState("");
   const [lastOrderId, setLastOrderId] = useState<string | null>(null);
   const [payOrder, setPayOrder] = useState<Order | null>(null);
-  // Empat layar: Beranda, Progress, Keranjang, Profil/Meja.
-  // v1.7.1: tab kedua Favorit diganti Progress (lacak status pesanan)
-  // atas perintah pemilik; daftar favorit dihapus, hati di kartu tetap
-  // penanda favorit lokal. Data pelanggan dimuat ulang berkala oleh
-  // query induk (refetch 4 dtk) sehingga lacak status otomatis segar.
-  const [tab, setTab] = useState<"home" | "prog" | "cart" | "prof">("home");
+  // Tiga layar: Beranda (menu), Progress, Keranjang. v1.9.0 atas
+  // perintah Maulana: bar navigasi bawah + Profil dihapus total;
+  // keranjang jadi pil melayang kecil di bawah menu (hanya bila ada
+  // isi), Progress jadi chip kecil di atas menu (hanya bila ada
+  // pesanan). Data dimuat ulang berkala oleh query induk (refetch
+  // 4 dtk) sehingga lacak status otomatis segar.
+  const [tab, setTab] = useState<"home" | "prog" | "cart">("home");
   // Bahasa pelanggan (ID/EN): bawaan selalu Bahasa Indonesia; pilihan
   // tersimpan hanya ditulis saat pelanggan sendiri mengetuk tombolnya.
   const [lang, setLang] = useState<Lang>(() => { try { return window.localStorage.getItem("pa-cust-lang") === "en" ? "en" : "id"; } catch { return "id"; } });
@@ -1615,6 +1632,12 @@ function CustomerView({ data, token }: { data: CustomerState; token: string }) {
     (o) =>
       (sessionId && o.sessionId === sessionId) ||
       (lastOrderId && o.id === lastOrderId),
+  );
+  // Chip Progress di atas menu: tampil hanya bila ada pesanan yang
+  // belum selesai (belum lunas, atau lunas tapi belum diulas) supaya
+  // rating setelah lunas tetap terjangkau; selain itu bersih.
+  const activeOrders = myOrders.filter(
+    (o) => o.status !== "cancelled" && (o.paymentStatus !== "paid" || !reviewedOrderIds.has(o.id)),
   );
   const t = s ? totals(cart, s.taxPercent, s.servicePercent) : null;
   const cartCount = cart.reduce((n, l) => n + l.qty, 0);
@@ -1739,9 +1762,9 @@ function CustomerView({ data, token }: { data: CustomerState; token: string }) {
       {tab === "home" && (
         <div className="cx-scr">
           <div className="cx-top">
-            <button className="cx-avt" onClick={() => setTab("prof")} aria-label="Profil">
-              <img src={imgNasiGoreng} alt={s.restaurantName} style={{ objectPosition: "50% 55%" }} />
-            </button>
+            <span className="cx-avt" aria-hidden>
+              <img src={imgNasiGoreng} alt="" style={{ objectPosition: "50% 55%" }} />
+            </span>
             <div className="cx-top-actions">
               <div className="cx-pills cx-lang" role="group" aria-label="Bahasa / Language">
                 {(["id", "en"] as Lang[]).map((l) => (
@@ -1755,9 +1778,13 @@ function CustomerView({ data, token }: { data: CustomerState; token: string }) {
                   </button>
                 ))}
               </div>
-              <button className="cx-bell" onClick={() => setTab("prof")} aria-label="Notifikasi">
-                <CxIcon n="bell" />
-              </button>
+              {activeOrders.length > 0 && (
+                <button className="cx-progchip" onClick={() => setTab("prog")} aria-label={tr(lang, "progressTitle")}>
+                  <CxIcon n="prog" />
+                  <span>{tr(lang, "progressTitle")}</span>
+                  <span className="cx-progchip-n">{activeOrders.length}</span>
+                </button>
+              )}
             </div>
           </div>
           <h1 className="cx-h1">
@@ -1849,13 +1876,19 @@ function CustomerView({ data, token }: { data: CustomerState; token: string }) {
               </button>
             </div>
           )}
-          <div className="cx-chips" role="tablist" aria-label="Kategori menu">
+          <div className="cx-cats" role="tablist" aria-label="Kategori menu">
             <button className={cat === "semua" ? "on" : ""} aria-pressed={cat === "semua"} onClick={() => setCat("semua")}>
-              {tr(lang, "all")}
+              <span className="cx-cat-ic"><CxIcon n="grid" /></span>
+              <span className="cx-cat-nm">{tr(lang, "all")}</span>
+              <span className="cx-cat-dot" aria-hidden />
+              <span className="cx-cat-ct">{String(data.products.length).padStart(2, "0")}</span>
             </button>
             {data.categories.map((c) => (
               <button key={c.id} className={cat === c.id ? "on" : ""} aria-pressed={cat === c.id} onClick={() => setCat(c.id)}>
-                {c.name}
+                <span className="cx-cat-ic"><CxIcon n={cxCatIcon(c.name)} /></span>
+                <span className="cx-cat-nm">{c.name}</span>
+                <span className="cx-cat-dot" aria-hidden />
+                <span className="cx-cat-ct">{String(data.products.filter((p) => p.categoryId === c.id).length).padStart(2, "0")}</span>
               </button>
             ))}
           </div>
@@ -1894,7 +1927,10 @@ function CustomerView({ data, token }: { data: CustomerState; token: string }) {
           bergerak sendiri tanpa pelanggan menyegarkan halaman. */}
       {tab === "prog" && (
         <div className="cx-scr">
-          <h2 className="cx-pt">{tr(lang, "progressTitle")}</h2>
+          <div className="cx-subhead">
+            <button className="cx-backbtn" onClick={() => setTab("home")} aria-label={tr(lang, "menu")}><CxIcon n="back" /></button>
+            <h2 className="cx-pt">{tr(lang, "progressTitle")}</h2>
+          </div>
           {myOrders.length === 0 ? (
             <p className="cx-em">{tr(lang, "noOrdersNote")}</p>
           ) : (
@@ -1914,7 +1950,10 @@ function CustomerView({ data, token }: { data: CustomerState; token: string }) {
 
       {tab === "cart" && (
         <div className="cx-scr">
-          <h2 className="cx-pt">{tr(lang, "cartTitle")}</h2>
+          <div className="cx-subhead">
+            <button className="cx-backbtn" onClick={() => setTab("home")} aria-label={tr(lang, "menu")}><CxIcon n="back" /></button>
+            <h2 className="cx-pt">{tr(lang, "cartTitle")}</h2>
+          </div>
           {cart.length === 0 || !t ? (
             <p className="cx-em">{tr(lang, "cartEmpty")}</p>
           ) : (
@@ -1960,6 +1999,7 @@ function CustomerView({ data, token }: { data: CustomerState; token: string }) {
                   </div>
                 );
               })}
+              <div className="cx-pay">
               <div className="cx-li">
                 <span>Subtotal</span>
                 <span className="cx-v">{rp(t.subtotal)}</span>
@@ -2008,114 +2048,26 @@ function CustomerView({ data, token }: { data: CustomerState; token: string }) {
                 {openSession.isPending || createOrder.isPending ? "…" : tr(lang, "checkoutBtn")}
               </button>
               <p className="cx-em">{tr(lang, "serverNote")}</p>
+              </div>
             </>
           )}
         </div>
       )}
 
-      {tab === "prof" && (
-        <div className="cx-scr">
-          <div className="cx-big">
-            <img src={imgNasiGoreng} alt={s.restaurantName} style={{ objectPosition: "50% 55%" }} />
-          </div>
-          <div className="cx-ctr">{guestName || table.label}</div>
-          <div className="cx-li">
-            <span>{tr(lang, "myTable")}</span>
-            <span className="cx-v">{table.label}</span>
-          </div>
-          <div className="cx-li">
-            <span>{tr(lang, "restaurant")}</span>
-            <span className="cx-v">{s.restaurantName}</span>
-          </div>
-          <div className="cx-li">
-            <span>{tr(lang, "openHours")}</span>
-            <span className="cx-v">
-              {s.isOpen ? <>{tr(lang, "open")} <span className="cx-hours">{s.openTime} - {s.closeTime}</span></> : tr(lang, "closed")}
-            </span>
-          </div>
-          <div className="cx-li">
-            <span>{tr(lang, "address")}</span>
-            <span className="cx-v">{s.address}</span>
-          </div>
-          <div className="cx-li">
-            <span>Bahasa / Language</span>
-            <button className="cx-v" onClick={() => changeLang(lang === "id" ? "en" : "id")} aria-label="Ganti bahasa / Switch language">
-              {lang === "id" ? "Indonesia" : "English"}
-            </button>
-          </div>
-          <div className="cx-li">
-            <span>{tr(lang, "sessionLabel")}</span>
-            <span className="cx-v">{sessionId ? tr(lang, "sessionActive") : tr(lang, "sessionInactive")}</span>
-          </div>
-          {!sessionId && (
-            <>
-              <label className="cx-search cx-field">
-                <input
-                  {...FIELDS.openSession.guestName}
-                  placeholder={tr(lang, "yourName")}
-                  value={guestName}
-                  onChange={(e) => setGuestName(e.target.value)}
-                  aria-label={tr(lang, "yourName")}
-                />
-              </label>
-              <button className="cx-btn" disabled={openSession.isPending} onClick={startSession}>
-                {tr(lang, "startOrder")} {table.label}
-              </button>
-            </>
-          )}
-
-          <div className="cx-sh">
-            <h2>{tr(lang, "callTitle")}</h2>
-          </div>
-          <p className="cx-ds cx-mt">
-            {tr(lang, "callNote")}
-          </p>
-          <CxCallRow lang={lang} pendingCalls={pendingCalls} busy={callWaiter.isPending} onCall={callService} />
-
-          <div className="cx-sh">
-            <h2>{tr(lang, "myOrders")}</h2>
-          </div>
-          {myOrders.length === 0 ? (
-            <p className="cx-em">{tr(lang, "noOrdersNote")}</p>
-          ) : (
-            <div className="cx-mt">
-              {myOrders.map((o) => (
-                <CxOrderBlock
-                  key={o.id}
-                  order={o}
-                  lang={lang}
-                  reviewed={reviewedOrderIds.has(o.id)}
-                  onPay={() => setPayOrder(o)}
-                  onReview={() => setReviewOrder(o)}
-                />
-              ))}
-            </div>
-          )}
-        </div>
+      {/* v1.9.0: tanpa bar bawah. Keranjang = pil melayang kecil di
+          bawah menu, hanya bila ada isi (desain 8: panel hitam,
+          total kuning, aksi kuning). */}
+      {tab === "home" && cartCount > 0 && t && (
+        <button className="cx-cartpill" onClick={() => setTab("cart")} aria-label={tr(lang, "viewCart")}>
+          <span className="cx-cartpill-ic"><CxIcon n="cart" /><span className="cx-cartpill-n">{cartCount}</span></span>
+          <span className="cx-cartpill-tx">
+            <b>{tr(lang, "cartShort")}</b>
+            <span>{cartCount} {tr(lang, "items")}</span>
+          </span>
+          <span className="cx-cartpill-total">{rp(t.total)}</span>
+          <span className="cx-cartpill-go">{lang === "en" ? "View" : "Lihat"}</span>
+        </button>
       )}
-
-      {/* Navigasi bawah — pil merah file desain: Beranda, Progress
-          (v1.7.1 menggantikan Favorit; ikon batang menaik bergaya
-          garis yang sama), Keranjang (dengan lencana jumlah .bd),
-          Profil/Meja. */}
-      <nav className="cx-nav" aria-label="Navigasi pelanggan">
-        <button className={tab === "home" ? "on" : ""} onClick={() => setTab("home")} aria-label={tr(lang, "menu")} aria-pressed={tab === "home"}>
-          <CxIcon n="home" />
-        </button>
-        <button className={tab === "prog" ? "on" : ""} onClick={() => setTab("prog")} aria-label={tr(lang, "progressTitle")} aria-pressed={tab === "prog"}>
-          <CxIcon n="prog" />
-        </button>
-        <button className={tab === "cart" ? "on" : ""} onClick={() => setTab("cart")} aria-label={tr(lang, "cartShort")} aria-pressed={tab === "cart"}>
-          <CxIcon n="cart" />
-          {/* Lencana .bd file desain selalu tampil (CSS display:grid di
-              desain menimpa atribut hidden-nya, jadi "0" pun terlihat) —
-              dirender apa adanya seperti desain. */}
-          <span className="cx-bd">{cartCount}</span>
-        </button>
-        <button className={tab === "prof" ? "on" : ""} onClick={() => setTab("prof")} aria-label={tr(lang, "myOrders")} aria-pressed={tab === "prof"}>
-          <CxIcon n="user" />
-        </button>
-      </nav>
 
       {zoomProduct && <ImageZoomModal p={zoomProduct} onClose={() => setZoomProduct(null)} />}
       {reviewOrder && (
@@ -2214,8 +2166,8 @@ function PaymentModal({
       <p className="text-center text-sm text-muted">Total Tagihan: <span className="font-bold text-ink">#{order.code}</span></p>
       <p className={`tnum text-center text-3xl font-bold ${cust ? "text-accent" : ""}`}>{rp(order.total)}</p>
       <div className="mt-4 flex gap-2">
-        <button onClick={() => setMethod("qris")} disabled={!settings.qrisEnabled} aria-pressed={method === "qris"} className={`flex-1 rounded-full px-3 py-2 text-sm font-bold ${method === "qris" ? (cust ? "bg-accent text-accent-ink" : "bg-accent-deep text-accent-ink") : (cust ? "bg-accent-soft text-ink" : "bg-paper-2")} disabled:bg-paper-3 disabled:text-muted disabled:cursor-not-allowed`}>QRIS</button>
-        <button onClick={() => setMethod("tunai")} disabled={!settings.cashEnabled} aria-pressed={method === "tunai"} className={`flex-1 rounded-full px-3 py-2 text-sm font-bold ${method === "tunai" ? (cust ? "bg-accent text-accent-ink" : "bg-accent-deep text-accent-ink") : (cust ? "bg-accent-soft text-ink" : "bg-paper-2")} disabled:bg-paper-3 disabled:text-muted disabled:cursor-not-allowed`}>Tunai</button>
+        <button onClick={() => setMethod("qris")} disabled={!settings.qrisEnabled} aria-pressed={method === "qris"} className={`flex-1 rounded-full px-3 py-2 text-sm font-bold ${method === "qris" ? (cust ? "bg-accent text-accent-ink" : "bg-board text-on-board") : (cust ? "bg-accent-soft text-ink" : "bg-paper-2")} disabled:bg-paper-3 disabled:text-muted disabled:cursor-not-allowed`}>QRIS</button>
+        <button onClick={() => setMethod("tunai")} disabled={!settings.cashEnabled} aria-pressed={method === "tunai"} className={`flex-1 rounded-full px-3 py-2 text-sm font-bold ${method === "tunai" ? (cust ? "bg-accent text-accent-ink" : "bg-board text-on-board") : (cust ? "bg-accent-soft text-ink" : "bg-paper-2")} disabled:bg-paper-3 disabled:text-muted disabled:cursor-not-allowed`}>Tunai</button>
       </div>
       {method === "qris" ? (
         <div className="mt-4 text-center">
@@ -2601,7 +2553,7 @@ function KitchenView({ data, actorName }: { data: State; actorName?: string }) {
     { id: "ready", title: "SIAP DIAMBIL", cls: "bg-info text-accent-ink", orders: data.orders.filter((o) => o.status === "ready") },
   ];
   return (
-    <div className="rounded-card bg-board p-3 text-accent-ink sm:p-4">
+    <div className="rounded-card bg-board p-3 text-on-board sm:p-4">
       <div className="flex flex-wrap items-center gap-3 px-1 pb-3">
         <p className="font-bold">PesenAja <span className="font-medium text-accent-soft">| Dapur</span></p>
         <p className="tnum ml-auto text-2xl font-bold">{new Date(now).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" })}</p>
@@ -2832,7 +2784,7 @@ function AdminView({ data, adminPin }: { data: State; adminPin?: string }) {
     <div className="grid gap-4 lg:grid-cols-[210px_1fr]">
       <nav aria-label="Menu admin" className="flex gap-1.5 overflow-x-auto lg:sticky lg:top-20 lg:flex-col lg:overflow-visible">
         {tabs.map((t) => (
-          <button key={t.id} onClick={() => setTab(t.id)} aria-pressed={tab === t.id} className={`whitespace-nowrap rounded-input px-3.5 py-2.5 text-left text-sm font-bold ${tab === t.id ? "bg-accent-deep text-accent-ink" : "bg-surface border border-rule"}`}>
+          <button key={t.id} onClick={() => setTab(t.id)} aria-pressed={tab === t.id} className={`whitespace-nowrap rounded-input px-3.5 py-2.5 text-left text-sm font-bold ${tab === t.id ? "bg-board text-on-board" : "bg-surface border border-rule"}`}>
             <AppIcon n={t.icon} size={16} /> {t.label}
           </button>
         ))}

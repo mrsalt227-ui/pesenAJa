@@ -1,9 +1,11 @@
-/* Hallmark · v1.8.0 full redesign · genre: editorial · theme: Dose (deal 2/3, seed family-restaurant-table-ordering-c117·41995e2e·2026-12-07·r0)
+/* Hallmark · v1.9.0 full redesign · genre: editorial · theme: custom "Kuning Hitam" by request — tema ini diminta Maulana mengikuti referensi pilihannya "desain 8" (Pinterest, 2026-12-20), diaudit Hallmark
    shape: app screens (customer QR ordering + staff PIN login, Waiter, KDS, Kasir POS, Admin)
-   axes: light paper ground · Schibsted Grotesk display / Instrument Sans body / DM Mono figures · one pharmacy-green accent
-   posture: committed · dose: white · redesign: full · scope: app
-   pre-emit critique: one token system across customer + staff; no literal colour or font past the token block; icons drawn, never emoji. */
-@import url('https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@700&family=Instrument+Sans:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap');
+   axes: putih bersih · Plus Jakarta Sans display+body / DM Mono figures · hitam pekat + aksen tunggal kuning amber #FFB800
+   posture: committed · redesign: full · scope: app
+   catatan gate 34: overflow-x clip hanya di #root, bukan html/body — clip di html/body mengunci scroll roda Windows (bug v1.8.2 di laptop pemilik); pelanggaran disengaja, bukan kelalaian.
+   pre-emit critique: satu sistem token pelanggan + staf; warna/font hanya lewat token; ikon digambar, bukan emoji; target sentuh staf 44px; teks di atas kuning hitam demi kontras AA. */
+/* Hallmark · waive 65 · putih + sans tebal + kuning amber · bahasa desain referensi "desain 8" pilihan Maulana dari Pinterest 2026-12-20 */
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=DM+Mono:wght@400;500&display=swap');
 @import "tailwindcss";
 @import "tailwindcss-safe-area";
 @import "./tokens.css";
@@ -14,7 +16,7 @@
      the clip lives on #root so it can never reach the viewport and
      block scrolling on desktop Chrome/Windows. */
   button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) {
-    min-height: 2.25rem;
+    min-height: 2.75rem;
   }
   .tnum { font-variant-numeric: tabular-nums; }
 }
