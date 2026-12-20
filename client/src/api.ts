@@ -37,6 +37,7 @@ export const api = {
   upsertProduct: makeAction("upsertProduct"),
   setProductActive: makeAction("setProductActive"),
   setProductAvailable: makeAction("setProductAvailable"),
+  setLowStock: makeAction("setLowStock"),
   submitReview: makeAction("submitReview"),
   upsertCategory: makeAction("upsertCategory"),
   deleteCategory: makeAction("deleteCategory"),

@@ -270,6 +270,16 @@ const L: Record<string, { id: string; en: string }> = {
   status_served: { id: "Sudah disajikan. Selamat menikmati!", en: "Served. Enjoy your meal!" },
   status_completed: { id: "Selesai. Terima kasih sudah makan di sini!", en: "Completed. Thank you for dining with us!" },
   status_cancelled: { id: "Pesanan ini dibatalkan.", en: "This order was cancelled." },
+  reorder: { id: "Pesan Lagi", en: "Order Again" },
+  reorderNote: { id: "Pesanan terakhirmu, satu ketuk masuk keranjang", en: "Your last order, one tap to cart" },
+  eta: { id: "Estimasi selesai", en: "Estimated ready" },
+  etaMin: { id: "menit lagi", en: "min to go" },
+  etaNote: { id: "perkiraan dari antrean dapur", en: "estimate from the kitchen queue" },
+  tipTitle: { id: "Tip untuk Pelayan (sukarela)", en: "Waiter Tip (optional)" },
+  tipCustom: { id: "Nominal lain", en: "Custom amount" },
+  spicyTitle: { id: "Level Pedas", en: "Spice Level" },
+  darkMode: { id: "Mode gelap", en: "Dark mode" },
+  lightMode: { id: "Mode terang", en: "Light mode" },
 };
 const tr = (lang: Lang, key: string) => L[key]?.[lang] ?? L[key]?.id ?? key;
 
@@ -301,6 +311,18 @@ const NOTE_CHIPS: { id: string; en: string }[] = [
   { id: "Kuah dipisah", en: "Sauce on the side" },
 ];
 
+/* Level pedas (v1.10.0 fitur 8): pilihan terstruktur di detail untuk
+   menu yang ditandai bisa level pedas (spicyOption / label pedas);
+   tersimpan di item pesanan dan tampil di KDS/waiter/struk. */
+const SPICY_LEVELS: { id: string; labelId: string; labelEn: string }[] = [
+  { id: "tidak-pedas", labelId: "Tidak Pedas", labelEn: "Not Spicy" },
+  { id: "sedang", labelId: "Pedas Sedang", labelEn: "Medium" },
+  { id: "pedas", labelId: "Pedas", labelEn: "Spicy" },
+  { id: "ekstra", labelId: "Ekstra Pedas", labelEn: "Extra Spicy" },
+];
+const spicyLabel = (lvl?: string | null, lang: Lang = "id") =>
+  SPICY_LEVELS.find((x) => x.id === lvl)?.[lang === "en" ? "labelEn" : "labelId"] ?? "";
+
 /* Cetak struk printer thermal (v1.4.0, fitur 29): membuka jendela cetak
    berisi struk monospace selebar kertas thermal (58mm / 80mm) lalu
    memanggil dialog print browser. Printer thermal Bluetooth/USB yang
@@ -321,6 +343,7 @@ function printThermalReceipt(order: Order, s: NonNullable<State["settings"]>, pa
     ...order.items.flatMap((i) => [
       i.productName + (i.variantName ? ` (${i.variantName})` : ""),
       ...(i.addons.length ? [`  + ${i.addons.map((a) => a.name).join(", ")}`] : []),
+      ...((i as any).spicyLevel ? [`  Level pedas: ${spicyLabel((i as any).spicyLevel)}`] : []),
       ...(i.note ? [`  * ${i.note}`] : []),
       row(`  ${i.qty} x ${rp(i.unitPrice)}`, rp(i.lineTotal)),
     ]),
@@ -329,6 +352,7 @@ function printThermalReceipt(order: Order, s: NonNullable<State["settings"]>, pa
     ...(order.discount ? [row("Diskon", `-${rp(order.discount)}`)] : []),
     row(`Pajak (${s.taxPercent}%)`, rp(order.taxAmount)),
     row(`Service (${s.servicePercent}%)`, rp(order.serviceAmount)),
+    ...((order as any).tipAmount ? [row("Tip Pelayan", rp((order as any).tipAmount))] : []),
     row("TOTAL", rp(order.total)),
     `Status: ${order.paymentStatus === "paid" ? `LUNAS (${(order.paymentMethod ?? "").toUpperCase()})` : "BELUM BAYAR"}`,
     line, ctr("Terima kasih sudah berkunjung!"), "",
@@ -341,7 +365,7 @@ function printThermalReceipt(order: Order, s: NonNullable<State["settings"]>, pa
 
 /* Zoom foto menu (v1.4.0, fitur 9): lightbox layar penuh. */
 function ImageZoomModal({ p, onClose }: { p: Product; onClose: () => void }) {
-  const src = p.imageKey ? IMAGES[p.imageKey] : undefined;
+  const src = (p as any).imageData || (p.imageKey ? IMAGES[p.imageKey] : undefined);
   return (
     <div className="fixed inset-0 z-[70] flex flex-col items-center justify-center bg-ink/90 p-4" role="dialog" aria-label={`Foto ${p.name}`} onClick={onClose}>
       {src ? <img src={src} alt={p.name} className="max-h-[78vh] w-auto max-w-full rounded-card object-contain" /> : <div className="flex h-64 w-64 items-center justify-center rounded-card bg-paper text-7xl font-bold text-accent-deep">{p.name.slice(0, 1)}</div>}
@@ -502,7 +526,7 @@ const CX_IMG_POS: Record<string, string> = {
 };
 
 function ProductImg({ p, className, cust }: { p: Product; className: string; cust?: boolean }) {
-  const src = p.imageKey ? IMAGES[p.imageKey] : undefined;
+  const src = (p as any).imageData || (p.imageKey ? IMAGES[p.imageKey] : undefined);
   if (src)
     return (
       <img
@@ -564,16 +588,17 @@ type CartLine = {
   qty: number;
   variantName: string;
   addonNames: string[];
+  spicyLevel?: string;
   note: string;
 };
 
-function totals(lines: CartLine[], taxPct: number, servicePct: number, discountPct = 0) {
+function totals(lines: CartLine[], taxPct: number, servicePct: number, discountPct = 0, tip = 0) {
   const subtotal = lines.reduce((s, l) => s + l.unitPrice * l.qty, 0);
   const discount = Math.round((subtotal * discountPct) / 100);
   const taxable = subtotal - discount;
   const tax = Math.round((taxable * taxPct) / 100);
   const service = Math.round((taxable * servicePct) / 100);
-  return { subtotal, discount, tax, service, total: taxable + tax + service };
+  return { subtotal, discount, tax, service, tip, total: taxable + tax + service + tip };
 }
 
 /* ================= LOGIN STAF (PIN) ================= */
@@ -855,6 +880,10 @@ function CustomerGate({ token }: { token: string }) {
       typeof window !== "undefined" &&
       window.sessionStorage.getItem("pa-staff-preview") === "1",
   );
+  // Mode gelap pelanggan (v1.10.0 fitur 13): pilihan perangkat ini,
+  // hanya halaman pelanggan — staf tidak berubah.
+  const [dark, setDark] = useState(() => { try { return window.localStorage.getItem("pa-cust-dark") === "1"; } catch { return false; } });
+  const toggleDark = () => setDark((d) => { try { window.localStorage.setItem("pa-cust-dark", d ? "0" : "1"); } catch { /* abaikan */ } return !d; });
   const backToStaff = () => {
     window.sessionStorage.removeItem("pa-staff-preview");
     if (window.location.pathname.includes("/pesan/")) {
@@ -866,7 +895,7 @@ function CustomerGate({ token }: { token: string }) {
     }
   };
   return (
-    <div className="cx-gate">
+    <div className={`cx-gate${dark ? " cx-dark" : ""}`}>
       {/* v1.6.1: wadah pelanggan selebar HP — maks 480px di tengah,
           padding samping konsisten 16px (ala referensi). */}
       <div className="cx">
@@ -912,7 +941,7 @@ function CustomerGate({ token }: { token: string }) {
           <p className="mt-1 text-sm">Silakan hubungi staf restoran.</p>
         </div>
       ) : (
-        <CustomerView data={q.data} token={token} />
+        <CustomerView data={q.data} token={token} dark={dark} onToggleDark={toggleDark} />
       )}
       </div>
     </div>
@@ -1146,12 +1175,14 @@ function CxOrderBlock({
   reviewed,
   onPay,
   onReview,
+  onReorder,
 }: {
   order: Order;
   lang: Lang;
   reviewed: boolean;
   onPay: () => void;
   onReview: () => void;
+  onReorder?: () => void;
 }) {
   const stepIdx = TRACK_STEPS.indexOf(order.status);
   return (
@@ -1170,6 +1201,7 @@ function CxOrderBlock({
             {i.productName} ×{i.qty}
             {i.variantName ? ` (${i.variantName})` : ""}
             {i.addons.length > 0 ? ` + ${i.addons.map((a) => a.name).join(", ")}` : ""}
+            {(i as any).spicyLevel ? ` · ${spicyLabel((i as any).spicyLevel, lang)}` : ""}
           </span>
           <span>{rp(i.lineTotal)}</span>
         </div>
@@ -1191,6 +1223,12 @@ function CxOrderBlock({
           <p className="cx-ds">
             {jam(order.createdAt)}, {tgl(order.createdAt)}
           </p>
+          {(order as any).etaMinutes != null && (order as any).etaMinutes > 0 && (
+            <p className="cx-eta" role="status">
+              {tr(lang, "eta")}: <b>±{(order as any).etaMinutes} {tr(lang, "etaMin")}</b>
+              <span> ({tr(lang, "etaNote")})</span>
+            </p>
+          )}
           <div className="cx-pills cx-mt">
             {CX_STEPS.map((st, i) => (
               <span key={st.en} className={i <= stepIdx || order.status === "completed" ? "on" : ""}>
@@ -1216,9 +1254,20 @@ function CxOrderBlock({
           {order.paymentMethod ? ` ${tr(lang, "via")} ${order.paymentMethod.toUpperCase()}` : ""}
         </p>
       )}
+      {(order as any).tipAmount > 0 && (
+        <div className="cx-ob-it">
+          <span>{tr(lang, "tipTitle")}</span>
+          <span className="cx-v">{rp((order as any).tipAmount)}</span>
+        </div>
+      )}
       {order.paymentStatus === "unpaid" && order.status !== "cancelled" && (
         <button className="cx-btn" onClick={onPay}>
           {tr(lang, "payNow")}
+        </button>
+      )}
+      {onReorder && order.status !== "cancelled" && (
+        <button className="cx-btn cx-btn-ghost" onClick={onReorder}>
+          {tr(lang, "reorder")}
         </button>
       )}
       {order.paymentStatus === "paid" &&
@@ -1312,6 +1361,8 @@ function CxDetail({
   const [addons, setAddons] = useState<string[]>([]);
   const [qty, setQty] = useState(1);
   const [note, setNote] = useState("");
+  const canSpicy = !!(product as any).spicyOption || (product.tags ?? []).includes("pedas");
+  const [spicy, setSpicy] = useState("sedang");
   const [dtab, setDtab] = useState<"detail" | "ulasan">("detail");
   const [descOpen, setDescOpen] = useState(false);
   const v = product.variants.find((x) => x.name === variant);
@@ -1405,10 +1456,22 @@ function CxDetail({
                 </div>
               </div>
             )}
+            {canSpicy && (
+              <div className="cx-sec">
+                <h3>{tr(lang, "spicyTitle")}</h3>
+                <div className="cx-pills" role="radiogroup" aria-label={tr(lang, "spicyTitle")}>
+                  {SPICY_LEVELS.map((x) => (
+                    <button key={x.id} role="radio" aria-checked={spicy === x.id} className={spicy === x.id ? "on" : ""} onClick={() => setSpicy(x.id)}>
+                      {en ? x.labelEn : x.labelId}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
             <div className="cx-sec">
-              <h3>{en ? "Quick Notes (spice level, etc.)" : "Catatan Cepat (level pedas, dll.)"}</h3>
+              <h3>{en ? "Quick Notes" : "Catatan Cepat"}</h3>
               <div className="cx-pills">
-                {NOTE_CHIPS.map((c) => {
+                {NOTE_CHIPS.filter((c) => !canSpicy || !["Tidak pedas", "Pedas sedang", "Pedas", "Ekstra pedas"].includes(c.id)).map((c) => {
                   const label = en ? c.en : c.id;
                   const active = note.split(", ").includes(c.id);
                   return (
@@ -1473,13 +1536,14 @@ function CxDetail({
           disabled={soldOut}
           onClick={() =>
             onAdd({
-              key: `${product.id}|${variant}|${addons.slice().sort().join(",")}|${note}`,
+              key: `${product.id}|${variant}|${addons.slice().sort().join(",")}|${canSpicy ? spicy : ""}|${note}`,
               productId: product.id,
               name: product.name,
               unitPrice: unit,
               qty,
               variantName: variant,
               addonNames: addons,
+              spicyLevel: canSpicy ? spicy : undefined,
               note,
             })
           }
@@ -1492,7 +1556,7 @@ function CxDetail({
 }
 
 /* ================= CUSTOMER ================= */
-function CustomerView({ data, token }: { data: CustomerState; token: string }) {
+function CustomerView({ data, token, dark, onToggleDark }: { data: CustomerState; token: string; dark?: boolean; onToggleDark?: () => void }) {
   const s = data.settings;
   const table = data.table;
   const tableId = table?.id ?? "";
@@ -1639,16 +1703,19 @@ function CustomerView({ data, token }: { data: CustomerState; token: string }) {
   const activeOrders = myOrders.filter(
     (o) => o.status !== "cancelled" && (o.paymentStatus !== "paid" || !reviewedOrderIds.has(o.id)),
   );
-  const t = s ? totals(cart, s.taxPercent, s.servicePercent) : null;
+  const [tip, setTip] = useState(0);
+  const [tipCustom, setTipCustom] = useState("");
+  const tipAmount = Math.max(0, Math.min(500000, Math.trunc(tip) || 0));
+  const t = s ? totals(cart, s.taxPercent, s.servicePercent, 0, tipAmount) : null;
   const cartCount = cart.reduce((n, l) => n + l.qty, 0);
 
-  const addLine = (line: CartLine) => {
+  const addLine = (line: CartLine, silent = false) => {
     setCart((c) => {
       const found = c.find((l) => l.key === line.key);
       if (found) return c.map((l) => (l.key === line.key ? { ...l, qty: l.qty + line.qty } : l));
       return [...c, line];
     });
-    toast(`${line.name} ditambahkan ke keranjang.`);
+    if (!silent) toast(`${line.name} ditambahkan ke keranjang.`);
   };
   // Tombol + pada kartu (perilaku file desain): tambah 1 porsi standar
   // (varian pertama bila ada) langsung ke keranjang.
@@ -1664,6 +1731,35 @@ function CustomerView({ data, token }: { data: CustomerState; token: string }) {
       addonNames: [],
       note: "",
     });
+  };
+
+  // Pesan ulang satu ketuk (v1.10.0 fitur 1): isi keranjang dari
+  // pesanan terakhir sesi/meja ini; item yang kini habis/nonaktif
+  // dilewati dengan pemberitahuan.
+  const lastOrder = myOrders.find((o) => o.status !== "cancelled");
+  const reorder = (o: Order) => {
+    let added = 0; const skipped: string[] = [];
+    for (const i of o.items) {
+      const prod = data.products.find((x) => x.id === i.productId);
+      if (!prod || !prod.isActive || !prod.isAvailable) { skipped.push(i.productName); continue; }
+      const v = prod.variants.find((x) => x.name === i.variantName) ?? prod.variants[0];
+      const addonNames = (i.addons ?? []).map((a: any) => a.name).filter((n: string) => prod.addons.some((a) => a.name === n));
+      const unit = prod.price + (v?.priceDelta ?? 0) + prod.addons.filter((a) => addonNames.includes(a.name)).reduce((sum, a) => sum + a.price, 0);
+      const spicyLevel = (i as any).spicyLevel ?? undefined;
+      addLine({
+        key: `${prod.id}|${v?.name ?? ""}|${addonNames.slice().sort().join(",")}|${spicyLevel ?? ""}|${i.note ?? ""}`,
+        productId: prod.id, name: prod.name, unitPrice: unit, qty: i.qty,
+        variantName: v?.name ?? "", addonNames, spicyLevel, note: i.note ?? "",
+      }, true);
+      added++;
+    }
+    if (added > 0) setTab("cart");
+    toast(
+      skipped.length
+        ? (lang === "en" ? `Added to cart. Skipped (sold out): ${skipped.join(", ")}` : `Masuk keranjang. Dilewati karena habis: ${skipped.join(", ")}`)
+        : (lang === "en" ? "Last order added to your cart." : "Pesanan terakhirmu masuk keranjang."),
+      added > 0,
+    );
   };
 
   const startSession = () => {
@@ -1692,17 +1788,20 @@ function CustomerView({ data, token }: { data: CustomerState; token: string }) {
         sessionId: sid,
         customerName: guestName || undefined,
         note: note || undefined,
+        tipAmount: tipAmount || undefined,
         items: cart.map((l) => ({
           productId: l.productId,
           qty: l.qty,
           variantName: l.variantName || undefined,
           addonNames: l.addonNames,
+          spicyLevel: l.spicyLevel || undefined,
           note: l.note || undefined,
         })),
       },
       {
         onSuccess: (r) => {
           setCart([]);
+          setTip(0); setTipCustom("");
           setOrderNote("");
           setLastOrderId(r.orderId);
           /* v1.7.1: setelah pesan, pelanggan diarahkan ke tab
@@ -1766,6 +1865,9 @@ function CustomerView({ data, token }: { data: CustomerState; token: string }) {
               <img src={imgNasiGoreng} alt="" style={{ objectPosition: "50% 55%" }} />
             </span>
             <div className="cx-top-actions">
+              <button className="cx-darkbtn" onClick={onToggleDark} aria-pressed={!!dark} aria-label={tr(lang, dark ? "lightMode" : "darkMode")}>
+                {dark ? (lang === "en" ? "Light" : "Terang") : (lang === "en" ? "Dark" : "Gelap")}
+              </button>
               <div className="cx-pills cx-lang" role="group" aria-label="Bahasa / Language">
                 {(["id", "en"] as Lang[]).map((l) => (
                   <button
@@ -1898,6 +2000,17 @@ function CustomerView({ data, token }: { data: CustomerState; token: string }) {
               baris pil desain yang sama seperti di Profil/Meja. */}
           <CxCallRow lang={lang} pendingCalls={pendingCalls} busy={callWaiter.isPending} onCall={callService} />
 
+          {lastOrder && (
+            <div className="cx-reorder">
+              <div>
+                <b>{tr(lang, "reorder")}</b>
+                <span>{tr(lang, "reorderNote")} · #{lastOrder.code}</span>
+                <span className="cx-reorder-items">{lastOrder.items.map((i) => `${i.productName} ×${i.qty}`).join(", ")}</span>
+              </div>
+              <button className="cx-reorder-btn" onClick={() => reorder(lastOrder)}>{tr(lang, "reorder")}</button>
+            </div>
+          )}
+
           {popular.length > 0 && (
             <>
               <div className="cx-sh">
@@ -1942,6 +2055,7 @@ function CustomerView({ data, token }: { data: CustomerState; token: string }) {
                 reviewed={reviewedOrderIds.has(o.id)}
                 onPay={() => setPayOrder(o)}
                 onReview={() => setReviewOrder(o)}
+                onReorder={() => reorder(o)}
               />
             ))
           )}
@@ -1963,6 +2077,7 @@ function CustomerView({ data, token }: { data: CustomerState; token: string }) {
                 const sub = [
                   l.variantName || null,
                   l.addonNames.length > 0 ? `+ ${l.addonNames.join(", ")}` : null,
+                  l.spicyLevel ? spicyLabel(l.spicyLevel, lang) : null,
                   l.note ? `“${l.note}”` : null,
                 ]
                   .filter(Boolean)
@@ -2020,6 +2135,26 @@ function CustomerView({ data, token }: { data: CustomerState; token: string }) {
                 <span>Service Charge ({s.servicePercent}%)</span>
                 <span className="cx-v">{rp(t.service)}</span>
               </div>
+              <div className="cx-tip">
+                <span className="cx-tip-t">{tr(lang, "tipTitle")}</span>
+                <div className="cx-pills" role="radiogroup" aria-label={tr(lang, "tipTitle")}>
+                  {[0, 2000, 5000, 10000].map((v) => (
+                    <button key={v} role="radio" aria-checked={tipAmount === v && !tipCustom} className={tipAmount === v && !tipCustom ? "on" : ""} onClick={() => { setTip(v); setTipCustom(""); }}>
+                      {v === 0 ? (lang === "en" ? "No tip" : "Tanpa tip") : rp(v)}
+                    </button>
+                  ))}
+                </div>
+                <label className="cx-search cx-field">
+                  <input inputMode="numeric" placeholder={tr(lang, "tipCustom")} value={tipCustom} aria-label={tr(lang, "tipCustom")}
+                    onChange={(e) => { setTipCustom(e.target.value); setTip(Math.max(0, Math.min(500000, Number(e.target.value.replace(/[^0-9]/g, "")) || 0))); }} />
+                </label>
+              </div>
+              {tipAmount > 0 && (
+                <div className="cx-li">
+                  <span>{tr(lang, "tipTitle")}</span>
+                  <span className="cx-v">{rp(tipAmount)}</span>
+                </div>
+              )}
               <div className="cx-tot">
                 <span>{tr(lang, "total")}</span>
                 <span>{rp(t.total)}</span>
@@ -2338,6 +2473,252 @@ function OrderBuilder({
   );
 }
 
+/* Tanda stok menipis (v1.10.0 fitur 18): dapur/waiter menandai menu;
+   tanda terlihat di Admin Menu untuk ditindaklanjuti. */
+function LowStockPanel({ data, actorName }: { data: State; actorName: string }) {
+  const setLowStock = useAction((a: Parameters<typeof api.setLowStock>[0]) => api.setLowStock(a));
+  const [pick, setPick] = useState("");
+  const flagged = data.products.filter((p) => (p as any).lowStock);
+  return (
+    <div className="mt-4 rounded-card border border-rule bg-surface px-4 py-3">
+      <p className="text-sm font-bold">Stok Menipis</p>
+      <div className="mt-2 flex flex-wrap gap-2">
+        <label className="sr-only" htmlFor="lowstock-pick">Pilih menu stok menipis</label>
+        <select id="lowstock-pick" className={`${inputCls} !w-56`} value={pick} onChange={(e) => setPick(e.target.value)}>
+          <option value="">Pilih menu…</option>
+          {data.products.filter((p) => p.isActive && !(p as any).lowStock).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+        </select>
+        <button className={btnDark} disabled={!pick || setLowStock.isPending} onClick={() => setLowStock.mutate({ id: pick, lowStock: true, actorName }, { onSuccess: () => { setPick(""); toast("Menu ditandai stok menipis. Admin melihat tandanya."); } })}>
+          Tandai Stok Menipis
+        </button>
+      </div>
+      {flagged.length > 0 && (
+        <ul className="mt-2 flex flex-wrap gap-1.5">
+          {flagged.map((p) => (
+            <li key={p.id} className="flex items-center gap-1.5 rounded-full bg-warn-soft py-1 pl-3 pr-1.5 text-[12px] font-bold text-warn-deep">
+              {p.name}: stok menipis{(p as any).lowStockBy ? ` (${(p as any).lowStockBy})` : ""}
+              <button aria-label={`Bersihkan tanda stok menipis ${p.name}`} className="rounded-full bg-surface px-1.5 text-ink" disabled={setLowStock.isPending} onClick={() => setLowStock.mutate({ id: p.id, lowStock: false, actorName })}>×</button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+/* ===== Peta meja isometrik 3D waiter (v1.10.0 fitur 20) =====
+   Denah ruangan digambar SVG/CSS mengikuti referensi pilihan Maulana
+   (2026-12-20): isometrik miring dari atas, lantai kayu, meja + kursi,
+   label chip melayang, status warna, lonceng merah berdenyut untuk
+   panggil pelayan, meja minta tagihan menyala kuning. Bukan gambar AI
+   dan bukan three.js — ringan di HP staf. Tata letak otomatis:
+   kolom dipilih dari jumlah meja (≤4: 2, ≤9: 3, ≤16: 4, >16: 5),
+   posisi tiap meja diproyeksikan isometrik (x dari selisih kolom-baris,
+   y dari jumlahnya) dalam koordinat desain 760px lalu dipasang persen,
+   jadi denah menskala utuh. Di atas 12 meja chip mengecil (status
+   disembunyikan, warna + aria-label tetap lengkap) agar tetap terbaca. */
+type IsoTableState = "empty" | "occupied" | "order" | "bill" | "call";
+const ISO_META: Record<IsoTableState, { label: string; cloth: string; dot: string }> = {
+  empty: { label: "Kosong", cloth: "var(--color-cloth)", dot: "var(--color-paper-3)" },
+  occupied: { label: "Terisi", cloth: "var(--color-accent)", dot: "var(--color-accent)" },
+  order: { label: "Ada Pesanan", cloth: "var(--color-board)", dot: "var(--color-board)" },
+  bill: { label: "Minta Tagihan", cloth: "var(--color-cloth)", dot: "var(--color-accent)" },
+  call: { label: "Panggil Pelayan", cloth: "var(--color-error-soft)", dot: "var(--color-error)" },
+};
+
+function IsoChair({ x, y, front }: { x: number; y: number; front?: boolean }) {
+  return (
+    <g aria-hidden>
+      {!front && <rect x={x - 13} y={y - 24} width={26} height={27} rx={8} fill="var(--color-chair)" />}
+      <ellipse cx={x} cy={y + (front ? -2 : 7)} rx={15} ry={6.5} fill="var(--color-chair-seat)" stroke="var(--color-chair)" strokeWidth={2} />
+      {front && <rect x={x - 13} y={y + 1} width={26} height={25} rx={8} fill="var(--color-chair)" />}
+      <line x1={x - 9} y1={y + (front ? 24 : 12)} x2={x - 10} y2={y + (front ? 32 : 20)} stroke="var(--color-chair)" strokeWidth={3} strokeLinecap="round" />
+      <line x1={x + 9} y1={y + (front ? 24 : 12)} x2={x + 10} y2={y + (front ? 32 : 20)} stroke="var(--color-chair)" strokeWidth={3} strokeLinecap="round" />
+    </g>
+  );
+}
+
+function IsoTableArt({ state, round }: { state: IsoTableState; round: boolean }) {
+  const cloth = ISO_META[state].cloth;
+  return (
+    <svg viewBox="0 0 160 128" aria-hidden focusable="false">
+      <ellipse cx={80} cy={108} rx={60} ry={12} fill="var(--color-ink)" opacity={0.14} />
+      <IsoChair x={42} y={38} />
+      <IsoChair x={118} y={38} />
+      <rect x={75} y={72} width={10} height={28} rx={3} fill="var(--color-chair)" />
+      <ellipse cx={80} cy={103} rx={21} ry={6} fill="var(--color-chair)" />
+      {round ? (
+        <g>
+          <path d="M40 56 a40 20 0 0 0 80 0 l0 8 a40 20 0 0 1 -80 0 Z" fill={cloth} />
+          <path d="M40 56 a40 20 0 0 0 80 0 l0 8 a40 20 0 0 1 -80 0 Z" fill="var(--color-ink)" opacity={0.14} />
+          <ellipse cx={80} cy={56} rx={40} ry={20} fill={cloth} stroke="var(--color-rule)" strokeWidth={1.5} />
+        </g>
+      ) : (
+        <g>
+          <polygon points="38,54 80,75 80,83 38,62" fill={cloth} />
+          <polygon points="38,54 80,75 80,83 38,62" fill="var(--color-ink)" opacity={0.16} />
+          <polygon points="122,54 80,75 80,83 122,62" fill={cloth} />
+          <polygon points="122,54 80,75 80,83 122,62" fill="var(--color-ink)" opacity={0.07} />
+          <polygon points="80,33 122,54 80,75 38,54" fill={cloth} stroke="var(--color-rule)" strokeWidth={1.5} strokeLinejoin="round" />
+        </g>
+      )}
+      {state === "order" ? (
+        <g aria-hidden>
+          <ellipse cx={58} cy={52} rx={13} ry={6.5} fill="var(--color-cloth)" />
+          <ellipse cx={58} cy={51} rx={8} ry={4} fill="var(--color-wood-deep)" />
+          <ellipse cx={100} cy={60} rx={13} ry={6.5} fill="var(--color-cloth)" />
+          <ellipse cx={100} cy={59} rx={8} ry={4} fill="var(--color-leaf)" />
+          <ellipse cx={84} cy={44} rx={10} ry={5} fill="var(--color-cloth)" />
+          <ellipse cx={84} cy={43} rx={6} ry={3} fill="var(--color-accent)" />
+          <rect x={104} y={38} width={7} height={12} rx={2} fill="var(--color-accent)" />
+        </g>
+      ) : (
+        <g aria-hidden>
+          <path d="M74 58 h12 l-2 8 h-8 Z" fill="var(--color-wood-deep)" />
+          <ellipse cx={80} cy={48} rx={5} ry={9} fill="var(--color-leaf)" />
+          <ellipse cx={71} cy={52} rx={4} ry={7} fill="var(--color-leaf-deep)" transform="rotate(-24 71 52)" />
+          <ellipse cx={89} cy={52} rx={4} ry={7} fill="var(--color-leaf)" transform="rotate(24 89 52)" />
+        </g>
+      )}
+      <IsoChair x={40} y={86} front />
+      <IsoChair x={120} y={86} front />
+    </svg>
+  );
+}
+
+function IsoPlant({ x, y, s = 1 }: { x: number; y: number; s?: number }) {
+  return (
+    <g transform={`translate(${x} ${y}) scale(${s})`} aria-hidden>
+      <path d="M-13 0 h26 l-4 22 h-18 Z" fill="var(--color-wood-deep)" />
+      <ellipse cx={0} cy={-20} rx={8} ry={20} fill="var(--color-leaf)" />
+      <ellipse cx={-14} cy={-12} rx={6} ry={15} fill="var(--color-leaf-deep)" transform="rotate(-26 -14 -12)" />
+      <ellipse cx={14} cy={-12} rx={6} ry={15} fill="var(--color-leaf)" transform="rotate(26 14 -12)" />
+      <ellipse cx={-6} cy={-26} rx={5} ry={13} fill="var(--color-leaf-deep)" transform="rotate(-12 -6 -26)" />
+      <ellipse cx={7} cy={-27} rx={5} ry={13} fill="var(--color-leaf)" transform="rotate(12 7 -27)" />
+    </g>
+  );
+}
+
+function IsoTableMap({ data, pendingServiceCalls, onPick }: { data: State; pendingServiceCalls: any[]; onPick: (t: RestoTable) => void }) {
+  const items = data.tables.map((tb, i) => {
+    const sesOrders = data.orders.filter((o) => o.tableId === tb.id && o.sessionId === tb.openSessionId);
+    const sesTotal = sesOrders.filter((o) => o.status !== "cancelled").reduce((sum, o) => sum + o.total, 0);
+    const call = pendingServiceCalls.find((c: any) => c.tableId === tb.id);
+    const hasOrder = sesOrders.some((o) => !["completed", "cancelled"].includes(o.status));
+    const state: IsoTableState = call?.type === "bill" || tb.status === "billing" ? "bill" : call ? "call" : hasOrder ? "order" : tb.openSessionId ? "occupied" : "empty";
+    return { tb, i, state, sesTotal };
+  });
+  const n = Math.max(items.length, 1);
+  const cols = n <= 4 ? Math.min(n, 2) : n <= 9 ? 3 : n <= 16 ? 4 : 5;
+  const rows = Math.ceil(n / cols);
+  const W = 760, TOP = 212;
+  const a = Math.min(104, (W - 84) / (cols + rows));
+  const iso = (c: number, r: number): [number, number] => [W / 2 + (c - r) * a, TOP + (c + r) * (a / 2)];
+  const [ftx, fty] = iso(-0.72, -0.72);
+  const [frx, fry] = iso(cols - 0.28, -0.72);
+  const [fbx, fby] = iso(cols - 0.28, rows - 0.28);
+  const [flx, fly] = iso(-0.72, rows - 0.28);
+  const H = Math.round(fby + 36);
+  const tw = Math.min(150, a * 1.38);
+  const name = (data.settings?.restaurantName ?? "Warung").toUpperCase();
+  const emptyCount = items.filter((x) => x.state === "empty").length;
+  const plank = (horizontal: boolean) => {
+    const lines = [];
+    const steps = (horizontal ? rows : cols) * 2;
+    for (let s = 1; s < steps; s++) {
+      const t = s / 2 - 0.72;
+      const [x1, y1] = horizontal ? iso(-0.72, t) : iso(t, -0.72);
+      const [x2, y2] = horizontal ? iso(cols - 0.28, t) : iso(t, rows - 0.28);
+      lines.push(<line key={`${horizontal ? "h" : "v"}${s}`} x1={x1} y1={y1} x2={x2} y2={y2} stroke="var(--color-wood-line)" strokeWidth={2} opacity={0.55} />);
+    }
+    return lines;
+  };
+  return (
+    <div className={`iso-map ${n > 12 ? "iso-map--compact" : ""}`}>
+      <div className="mb-2 flex flex-wrap gap-2" aria-label="Ringkasan meja">
+        <span className="rounded-input border border-rule bg-surface px-3 py-1.5 text-sm"><b className="tnum">{items.length}</b> <span className="text-muted">Meja</span></span>
+        <span className="rounded-input bg-accent-soft px-3 py-1.5 text-sm"><b className="tnum">{emptyCount}</b> <span className="text-muted">Kosong</span></span>
+        <span className="rounded-input bg-board px-3 py-1.5 text-sm text-on-board"><b className="tnum">{items.length - emptyCount}</b> Terisi</span>
+      </div>
+      <div className="iso-scene" style={{ aspectRatio: `${W} / ${H}` }}>
+        <svg className="iso-room" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden focusable="false">
+          <defs>
+            <clipPath id="iso-floor-clip"><polygon points={`${ftx},${fty} ${frx},${fry} ${fbx},${fby} ${flx},${fly}`} /></clipPath>
+          </defs>
+          <rect x={0} y={0} width={W / 2} height={H} fill="var(--color-wall-2)" />
+          <rect x={W / 2} y={0} width={W / 2} height={H} fill="var(--color-wall)" />
+          {/* jendela dinding kiri */}
+          <g aria-hidden>
+            <rect x={26} y={34} width={88} height={118} rx={8} fill="var(--color-cloth)" stroke="var(--color-rule)" strokeWidth={3} />
+            <rect x={36} y={44} width={31} height={46} fill="var(--color-info-soft)" />
+            <rect x={73} y={44} width={31} height={46} fill="var(--color-info-soft)" />
+            <rect x={36} y={96} width={31} height={46} fill="var(--color-info-soft)" />
+            <rect x={73} y={96} width={31} height={46} fill="var(--color-info-soft)" />
+            <ellipse cx={52} cy={142} rx={16} ry={8} fill="var(--color-leaf)" />
+            <ellipse cx={88} cy={142} rx={16} ry={8} fill="var(--color-leaf-deep)" />
+          </g>
+          {/* papan nama */}
+          <g aria-hidden>
+            <rect x={138} y={42} width={204} height={66} rx={9} fill="var(--color-board)" />
+            <rect x={158} y={56} width={34} height={5} rx={2.5} fill="var(--color-accent)" />
+            <text x={158} y={92} fill="var(--color-on-board)" fontSize={name.length > 15 ? 14.5 : 20} fontWeight={800} fontFamily="inherit">{name}</text>
+          </g>
+          {/* lantai kayu + ketebalan tepi depan */}
+          <polygon points={`${flx},${fly} ${fbx},${fby} ${fbx},${fby + 16} ${flx},${fly + 16}`} fill="var(--color-wood-deep)" />
+          <polygon points={`${fbx},${fby} ${frx},${fry} ${frx},${fry + 16} ${fbx},${fby + 16}`} fill="var(--color-wood-deep)" opacity={0.75} />
+          <polygon points={`${ftx},${fty} ${frx},${fry} ${fbx},${fby} ${flx},${fly}`} fill="var(--color-wood)" />
+          <g clipPath="url(#iso-floor-clip)">{plank(true)}{plank(false)}</g>
+          <polygon points={`${ftx},${fty} ${frx},${fry} ${fbx},${fby} ${flx},${fly}`} fill="none" stroke="var(--color-wood-deep)" strokeWidth={3} strokeLinejoin="round" />
+          {/* konter kasir sudut belakang kanan */}
+          <g transform={`translate(${W - 136} 232) scale(0.8)`} aria-hidden>
+            <polygon points="-86,0 0,22 0,70 -86,48" fill="var(--color-wood)" />
+            <polygon points="0,22 86,0 86,48 0,70" fill="var(--color-wood-deep)" />
+            <polygon points="-94,-4 0,-28 94,-4 0,22" fill="var(--color-cloth)" stroke="var(--color-rule)" strokeWidth={2} strokeLinejoin="round" />
+            <rect x={16} y={-52} width={38} height={27} rx={4} fill="var(--color-board)" />
+            <rect x={20} y={-48} width={30} height={19} rx={2} fill="var(--color-accent-soft)" />
+            <rect x={30} y={-25} width={10} height={8} fill="var(--color-chair)" />
+            <circle cx={-38} cy={-14} r={7} fill="var(--color-cloth)" stroke="var(--color-rule)" strokeWidth={2} />
+            <circle cx={-18} cy={-8} r={6} fill="var(--color-cloth)" stroke="var(--color-rule)" strokeWidth={2} />
+            <text x={43} y={48} textAnchor="middle" fill="var(--color-board)" fontSize={15} fontWeight={800} fontFamily="inherit">KASIR</text>
+          </g>
+          <IsoPlant x={Math.max(44, flx + 6)} y={fly - 26} s={1.15} />
+          <IsoPlant x={Math.min(W - 44, frx - 4)} y={fry + 42} />
+        </svg>
+        {items.map(({ tb, i, state, sesTotal }) => {
+          const col = i % cols, row = Math.floor(i / cols);
+          const [cx, cy] = iso(col, row);
+          const m = ISO_META[state];
+          return (
+            <button
+              key={tb.id}
+              type="button"
+              className="iso-table"
+              data-table-state={state}
+              style={{ left: `${(cx / W) * 100}%`, top: `${(cy / H) * 100}%`, width: `${(tw / W) * 100}%`, zIndex: 10 + row * cols + col }}
+              aria-label={`Detail ${tb.label}, ${m.label}, ${tb.capacity} orang${sesTotal > 0 ? `, total sesi ${rp(sesTotal)}` : ""}`}
+              onClick={() => onPick(tb)}
+            >
+              {(state === "bill" || state === "call") && <span className={`iso-glow iso-glow--${state}`} aria-hidden />}
+              <span className={`iso-chip iso-chip--${state}`} aria-hidden>
+                <b><i className="iso-dot" />{tb.label}</b>
+                <small>{m.label}</small>
+              </span>
+              {state === "call" && <span className="iso-bell" aria-hidden><AppIcon n="bell" size={18} /></span>}
+              <IsoTableArt state={state} round={tb.capacity >= 6 || i % 2 === 0} />
+            </button>
+          );
+        })}
+      </div>
+      <p className="iso-legend mt-3 text-[12px] font-semibold text-muted" aria-label="Legenda peta meja">
+        {(Object.keys(ISO_META) as IsoTableState[]).map((k) => (
+          <span key={k}><i style={{ background: ISO_META[k].dot }} />{ISO_META[k].label}</span>
+        ))}
+        <span className="ml-auto font-medium">Ketuk meja untuk detail</span>
+      </p>
+    </div>
+  );
+}
+
 /* ================= WAITER ================= */
 function WaiterView({ data, actorName }: { data: State; actorName?: string }) {
   const waiters = data.employees.filter((e) => e.role === "waiter" && e.isActive);
@@ -2349,6 +2730,7 @@ function WaiterView({ data, actorName }: { data: State; actorName?: string }) {
   const closeSession = useAction((a: { sessionId: string }) => api.closeSession(a), "Sesi ditutup. Meja kembali tersedia.");
   const resolveCall = useAction((a: { callId: string; actorName?: string }) => api.resolveServiceCall(a), "Panggilan ditandai selesai ditangani.");
   const pendingServiceCalls = (data.serviceCalls ?? []).filter((c: any) => c.status === "pending");
+  const setLowStock = useAction((a: Parameters<typeof api.setLowStock>[0]) => api.setLowStock(a));
 
   const active = data.orders.filter((o) => !["completed", "cancelled"].includes(o.status));
   const ready = data.orders.filter((o) => o.status === "ready");
@@ -2416,23 +2798,12 @@ function WaiterView({ data, actorName }: { data: State; actorName?: string }) {
         </div>
       )}
 
+      <LowStockPanel data={data} actorName={me} />
       <div className="mt-5 grid gap-5 lg:grid-cols-[1fr_380px]">
         <section aria-label="Status meja">
-          <h3 className="font-bold">Status Meja</h3>
-          <div className="mt-2 grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-4">
-            {data.tables.map((tb) => {
-              const sesOrders = data.orders.filter((o) => o.tableId === tb.id && o.sessionId === tb.openSessionId);
-              const sesTotal = sesOrders.filter((o) => o.status !== "cancelled").reduce((sum, o) => sum + o.total, 0);
-              return (
-                <button key={tb.id} onClick={() => setTableDetail(tb)} className={`rounded-card border p-3 text-left ${tb.status === "available" ? "border-rule bg-surface" : tb.status === "billing" ? "border-warn bg-warn-soft" : "border-accent bg-success-soft"}`} aria-label={`Detail ${tb.label}`}>
-                  <p className="font-bold">{tb.label.replace("Meja ", "T")}</p>
-                  <p className="text-xs text-muted">{tb.capacity} orang{sesTotal > 0 && <span className="ml-2 border-l border-rule pl-2 tnum">{rp(sesTotal)}</span>}</p>
-                  <span className={`mt-1.5 inline-block rounded-full px-2 py-0.5 text-[11px] font-bold ${tb.status === "available" ? "bg-paper-2 text-muted" : tb.status === "billing" ? "bg-warn-soft0 text-accent-ink" : "bg-accent text-accent-ink"}`}>
-                    {tb.status === "available" ? "Kosong" : tb.status === "billing" ? "Minta Tagihan" : "Terisi"}
-                  </span>
-                </button>
-              );
-            })}
+          <h3 className="font-bold">Peta Meja</h3>
+          <div className="mt-2">
+            <IsoTableMap data={data} pendingServiceCalls={pendingServiceCalls} onPick={setTableDetail} />
           </div>
 
           <h3 className="mt-6 font-bold">Siap Diantar &amp; Sedang Diantar</h3>
@@ -2546,6 +2917,44 @@ function KitchenView({ data, actorName }: { data: State; actorName?: string }) {
   const notify = useAction((a: { orderId: string }) => api.notifyWaiter(a), "Waiter diberi tahu. Pesanan siap diambil.");
   const kitchen = data.employees.find((e) => e.role === "kitchen" && e.isActive);
   const actor = actorName ?? kitchen?.name ?? "Dapur";
+  const setLowStock = useAction((a: Parameters<typeof api.setLowStock>[0]) => api.setLowStock(a));
+  // Alarm pesanan baru (v1.10.0 fitur 16): bunyi WebAudio + kedip layar.
+  // Browser memblokir audio sebelum interaksi — tombol "Aktifkan Suara"
+  // membuka konteks audio; kedip visual jalan tanpa suara.
+  const [soundOn, setSoundOn] = useState(false);
+  const [flash, setFlash] = useState(false);
+  const audioRef = useRef<AudioContext | null>(null);
+  const seenPending = useRef<Set<string> | null>(null);
+  const pendingIds = data.orders.filter((o) => o.status === "pending").map((o) => o.id);
+  useEffect(() => {
+    if (seenPending.current === null) { seenPending.current = new Set(pendingIds); return; }
+    const fresh = pendingIds.filter((id) => !seenPending.current!.has(id));
+    seenPending.current = new Set(pendingIds);
+    if (fresh.length === 0) return;
+    setFlash(true);
+    const t = setTimeout(() => setFlash(false), 4000);
+    if (soundOn && audioRef.current) {
+      try {
+        const ctx = audioRef.current;
+        [0, 0.22, 0.44].forEach((off) => {
+          const osc = ctx.createOscillator(); const gain = ctx.createGain();
+          osc.frequency.value = 880; gain.gain.value = 0.18;
+          osc.connect(gain); gain.connect(ctx.destination);
+          osc.start(ctx.currentTime + off); osc.stop(ctx.currentTime + off + 0.18);
+        });
+      } catch { /* audio gagal: kedip tetap jalan */ }
+    }
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pendingIds.join(",")]);
+  const enableSound = () => {
+    try {
+      audioRef.current = audioRef.current ?? new (window.AudioContext || (window as any).webkitAudioContext)();
+      void audioRef.current.resume();
+      setSoundOn(true);
+      toast("Suara alarm KDS aktif. Pesanan baru akan berbunyi.");
+    } catch { toast("Browser tidak mendukung audio. Kedip layar tetap aktif.", false); }
+  };
 
   const cols: { id: string; title: string; cls: string; orders: Order[] }[] = [
     { id: "new", title: "PESANAN BARU", cls: "bg-accent text-accent-ink", orders: data.orders.filter((o) => o.status === "pending") },
@@ -2553,11 +2962,14 @@ function KitchenView({ data, actorName }: { data: State; actorName?: string }) {
     { id: "ready", title: "SIAP DIAMBIL", cls: "bg-info text-accent-ink", orders: data.orders.filter((o) => o.status === "ready") },
   ];
   return (
-    <div className="rounded-card bg-board p-3 text-on-board sm:p-4">
+    <div className={`rounded-card bg-board p-3 text-on-board sm:p-4 ${flash ? "kds-flash" : ""}`} data-kds-flash={flash ? "1" : "0"}>
       <div className="flex flex-wrap items-center gap-3 px-1 pb-3">
         <p className="font-bold">PesenAja <span className="font-medium text-accent-soft">| Dapur</span></p>
         <p className="tnum ml-auto text-2xl font-bold">{new Date(now).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" })}</p>
         <span className="flex items-center gap-1.5 rounded-full bg-accent/20 px-3 py-1 text-xs font-bold text-accent-soft"><span className="h-2 w-2 rounded-full bg-accent-soft" /> Aktif <span className="font-medium text-on-board-muted">tersinkron otomatis</span></span>
+        <button className="rounded-full bg-accent px-3 py-1.5 text-xs font-extrabold text-accent-ink" onClick={enableSound} aria-pressed={soundOn}>
+          {soundOn ? "Suara Alarm Aktif ✓" : "Aktifkan Suara Alarm"}
+        </button>
       </div>
       <div className="grid gap-3 lg:grid-cols-3">
         {cols.map((col) => (
@@ -2573,18 +2985,29 @@ function KitchenView({ data, actorName }: { data: State; actorName?: string }) {
                   <div className="flex items-center gap-2">
                     <p className="font-bold">#{o.code.split("-").slice(2).join("-") || o.code}</p>
                     <span className="text-xs font-medium text-muted">{o.tableLabel}{o.orderType === "takeaway" ? <span className="ml-1 border-l border-rule pl-2">Takeaway</span> : null}</span>
-                    <span className={`tnum ml-auto inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-bold ${now - o.createdAt > 10 * 60000 ? "bg-error-soft text-error" : "bg-warn-soft text-warn-deep"}`}><AppIcon n="clock" size={13} /> {elapsed(o.createdAt, now)}</span>
+                    <span className={`tnum ml-auto inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-bold ${now - o.createdAt > 20 * 60000 ? "bg-error text-surface" : now - o.createdAt > 10 * 60000 ? "bg-warn text-ink" : "bg-accent-soft text-accent-deep"}`} title="Timer sejak pesanan masuk: kuning >10 menit, merah >20 menit"><AppIcon n="clock" size={13} /> {elapsed(o.createdAt, now)}</span>
                   </div>
-                  <ul className="mt-1.5 space-y-0.5 text-[13px]">
-                    {o.items.map((i) => (
-                      <li key={i.id}>
+                  <ul className="mt-1.5 space-y-1 text-[13px]">
+                    {[...o.items]
+                      .map((i, idx) => ({ i, idx, cook: (i as any).cookMinutes ?? 10 }))
+                      .sort((a, b) => b.cook - a.cook)
+                      .map(({ i, cook }, rank) => (
+                      <li key={i.id} className="flex flex-wrap items-center gap-x-1.5">
+                        <span className="tnum inline-grid h-5 w-5 place-items-center rounded-full bg-board text-[11px] font-extrabold text-accent" title={`Saran urutan masak ${rank + 1} (waktu masak ±${cook} menit, yang terlama dulu)`}>{rank + 1}</span>
                         <span className="font-medium">{i.productName} ({i.qty})</span>
+                        <span className="tnum text-[11px] text-muted">±{cook} mnt</span>
                         {i.variantName && <span className="text-muted">, {i.variantName}</span>}
+                        {(i as any).spicyLevel && <span className="rounded-full bg-error-soft px-1.5 py-0.5 text-[11px] font-bold text-error">{spicyLabel((i as any).spicyLevel)}</span>}
                         {i.addons.length > 0 && <span className="text-muted"> + {i.addons.map((a) => a.name).join(", ")}</span>}
-                        {i.note && <span className="block text-xs italic text-error">“{i.note}”</span>}
+                        <button className="ml-auto rounded-full bg-warn-soft px-2 py-0.5 text-[11px] font-bold text-warn-deep" disabled={setLowStock.isPending || !i.productId}
+                          onClick={() => i.productId && setLowStock.mutate({ id: i.productId, lowStock: true, actorName: actor }, { onSuccess: () => toast(`"${i.productName}" ditandai stok menipis.`) })}>
+                          Stok Menipis
+                        </button>
+                        {i.note && <span className="block w-full text-xs italic text-error">“{i.note}”</span>}
                       </li>
                     ))}
                   </ul>
+                  <p className="mt-1 text-[11px] text-muted">Nomor = saran urutan masak (terlama dulu).</p>
                   {o.note && <p className="mt-1 rounded-input bg-warn-soft px-2 py-1 text-xs font-medium text-warn-deep">Catatan: {o.note}</p>}
                   <div className="mt-2.5 flex gap-2">
                     {o.status === "pending" && (
@@ -2648,12 +3071,13 @@ function CashierView({ data, actorName }: { data: State; actorName?: string }) {
       `No. Pesanan : ${o.code}`, `Meja        : ${o.tableLabel}`,
       `Waktu       : ${new Date(o.createdAt).toLocaleString("id-ID")}`,
       "-".repeat(34),
-      ...o.items.map((i) => `${i.productName} x${i.qty}  ${rp(i.lineTotal)}`),
+      ...o.items.flatMap((i) => [`${i.productName} x${i.qty}  ${rp(i.lineTotal)}`, ...((i as any).spicyLevel ? [`  Level pedas: ${spicyLabel((i as any).spicyLevel)}`] : [])]),
       "-".repeat(34),
       `Subtotal    : ${rp(o.subtotal)}`,
       o.discount ? `Diskon      : -${rp(o.discount)}` : "",
       `Pajak (${s.taxPercent}%) : ${rp(o.taxAmount)}`,
       `Service (${s.servicePercent}%) : ${rp(o.serviceAmount)}`,
+      (o as any).tipAmount ? `Tip Pelayan : ${rp((o as any).tipAmount)}` : "",
       `TOTAL       : ${rp(o.total)}`,
       `Status      : ${o.paymentStatus === "paid" ? `LUNAS (${(o.paymentMethod ?? "").toUpperCase()})` : "BELUM BAYAR"}`,
       "-".repeat(34), "Terima kasih sudah berkunjung!",
@@ -2667,6 +3091,7 @@ function CashierView({ data, actorName }: { data: State; actorName?: string }) {
         <div className="ml-auto flex gap-2 text-sm">
           <span className="rounded-input bg-surface border border-rule px-3 py-1.5">Tunai hari ini: <strong className="tnum">{rp(rekapTunai)}</strong></span>
           <span className="rounded-input bg-surface border border-rule px-3 py-1.5">QRIS hari ini: <strong className="tnum">{rp(rekapQris)}</strong></span>
+          <span className="rounded-input bg-accent-soft border border-accent px-3 py-1.5">Tip pelayan hari ini: <strong className="tnum">{rp(data.orders.filter((o) => o.paymentStatus === "paid" && (o.paidAt ?? 0) >= todayStart.getTime()).reduce((sum, o) => sum + ((o as any).tipAmount ?? 0), 0))}</strong></span>
         </div>
       </div>
 
@@ -2790,6 +3215,11 @@ function AdminView({ data, adminPin }: { data: State; adminPin?: string }) {
         ))}
       </nav>
       <div className="min-w-0">
+        {data.products.some((p) => (p as any).lowStock) && tab !== "menu" && (
+          <button className="mb-3 w-full rounded-card border border-warn bg-warn-soft px-4 py-3 text-left text-sm font-bold text-warn-deep" onClick={() => setTab("menu")}>
+            ⚠ {data.products.filter((p) => (p as any).lowStock).length} menu ditandai stok menipis oleh dapur/waiter: {data.products.filter((p) => (p as any).lowStock).map((p) => p.name).join(", ")}. Ketuk untuk menindaklanjuti.
+          </button>
+        )}
         {tab === "ringkasan" && <AdminOverview data={data} />}
         {tab === "pesanan" && <AdminOrders data={data} />}
         {tab === "menu" && <AdminMenu data={data} />}
@@ -2799,6 +3229,67 @@ function AdminView({ data, adminPin }: { data: State; adminPin?: string }) {
         {tab === "pengaturan" && <AdminSettings data={data} />}
       </div>
     </div>
+  );
+}
+
+/* Grafik penjualan (v1.10.0 fitur 31): batang SVG digambar sendiri,
+   per jam hari ini / per hari 7 / 30 hari, dari pesanan lunas. */
+function SalesChart({ data }: { data: State }) {
+  const [mode, setMode] = useState<"jam" | "7" | "30">("jam");
+  const paid = data.orders.filter((o) => o.paymentStatus === "paid" && o.paidAt != null);
+  const buckets = useMemo(() => {
+    const out: { label: string; value: number }[] = [];
+    if (mode === "jam") {
+      const start = new Date(); start.setHours(0, 0, 0, 0);
+      for (let h = 0; h < 24; h++) {
+        const from = start.getTime() + h * 3600000;
+        out.push({ label: `${String(h).padStart(2, "0")}`, value: paid.filter((o) => o.paidAt! >= from && o.paidAt! < from + 3600000).reduce((sum, o) => sum + o.total, 0) });
+      }
+    } else {
+      const n = mode === "7" ? 7 : 30;
+      for (let i = n - 1; i >= 0; i--) {
+        const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - i);
+        out.push({ label: d.toLocaleDateString("id-ID", { day: "numeric", month: "short" }), value: paid.filter((o) => o.paidAt! >= d.getTime() && o.paidAt! < d.getTime() + 86400000).reduce((sum, o) => sum + o.total, 0) });
+      }
+    }
+    return out;
+  }, [data.orders, mode]);
+  const max = Math.max(1, ...buckets.map((b) => b.value));
+  const total = buckets.reduce((sum, b) => sum + b.value, 0);
+  const W = 720, H = 220, base = 190;
+  const bw = W / buckets.length;
+  return (
+    <section className="mt-4 rounded-card border border-rule bg-surface p-4" aria-label="Grafik penjualan">
+      <div className="flex flex-wrap items-center gap-2">
+        <h3 className="font-bold">Grafik Penjualan</h3>
+        <span className="tnum text-sm font-bold text-accent-deep">{rp(total)}</span>
+        <div className="ml-auto flex gap-1.5" role="group" aria-label="Rentang grafik">
+          {([["jam", "Per Jam Hari Ini"], ["7", "7 Hari"], ["30", "30 Hari"]] as const).map(([id, label]) => (
+            <button key={id} aria-pressed={mode === id} onClick={() => setMode(id)} className={`rounded-full px-3 py-1.5 text-[12px] font-bold ${mode === id ? "bg-board text-on-board" : "bg-paper-2"}`}>{label}</button>
+          ))}
+        </div>
+      </div>
+      {total === 0 ? (
+        <p className="py-12 text-center text-sm text-muted">Belum ada penjualan lunas pada rentang ini. Grafik terisi otomatis dari transaksi nyata.</p>
+      ) : (
+        <svg viewBox={`0 0 ${W} ${H}`} className="mt-3 w-full" role="img" aria-label={`Grafik batang penjualan, total ${rp(total)}`}>
+          <line x1="0" y1={base} x2={W} y2={base} stroke="var(--color-rule)" strokeWidth="1" />
+          {buckets.map((b, i) => {
+            const h = Math.max(b.value > 0 ? 4 : 0, (b.value / max) * 160);
+            return (
+              <g key={i}>
+                <rect x={i * bw + bw * 0.18} y={base - h} width={bw * 0.64} height={h} rx="4" fill={b.value === max ? "var(--color-board)" : "var(--color-accent)"}>
+                  <title>{b.label}: {rp(b.value)}</title>
+                </rect>
+                {(mode !== "30" || i % 5 === 0) && (mode !== "jam" || i % 2 === 0) && (
+                  <text x={i * bw + bw / 2} y={base + 18} textAnchor="middle" fontSize="11" fill="var(--color-muted)">{b.label}</text>
+                )}
+              </g>
+            );
+          })}
+        </svg>
+      )}
+    </section>
   );
 }
 
@@ -2838,6 +3329,7 @@ function AdminOverview({ data }: { data: State }) {
           </div>
         ))}
       </div>
+      <SalesChart data={data} />
       <div className="mt-4 grid gap-4 xl:grid-cols-[1fr_320px]">
         <section className="rounded-card border border-rule bg-surface p-4" aria-label="Grafik penjualan 7 hari">
           <h3 className="font-bold">Grafik Penjualan: 7 Hari Terakhir</h3>
@@ -2968,6 +3460,7 @@ function AdminMenu({ data }: { data: State }) {
   const upsert = useAction((a: Parameters<typeof api.upsertProduct>[0]) => api.upsertProduct(a));
   const setActive = useAction((a: Parameters<typeof api.setProductActive>[0]) => api.setProductActive(a));
   const toggleAvailable = useAction((a: Parameters<typeof api.setProductAvailable>[0]) => api.setProductAvailable(a));
+  const setLowStock = useAction((a: Parameters<typeof api.setLowStock>[0]) => api.setLowStock(a));
   const upsertCat = useAction((a: Parameters<typeof api.upsertCategory>[0]) => api.upsertCategory(a));
   const deleteCat = useAction((a: { id: string }) => api.deleteCategory(a), "Kategori dihapus.");
   const [editing, setEditing] = useState<Product | "new" | null>(null);
@@ -2985,16 +3478,48 @@ function AdminMenu({ data }: { data: State }) {
   const [tags, setTags] = useState<string[]>([]);
   const [variants, setVariants] = useState<OptRow[]>([]);
   const [addons, setAddons] = useState<OptRow[]>([]);
+  // v1.10.0: import gambar sendiri + level pedas + waktu masak
+  const [imageData, setImageData] = useState<string | null>(null);
+  const [spicyOption, setSpicyOption] = useState(false);
+  const [cookMinutes, setCookMinutes] = useState("10");
+  const onPickImage = (file: File | undefined) => {
+    if (!file) return;
+    if (!/^image\/(jpeg|png|webp)$/.test(file.type)) return toast("File harus gambar JPG, PNG, atau WebP.", false);
+    if (file.size > 12 * 1024 * 1024) return toast("Gambar terlalu besar (maks 12MB sebelum dikompres).", false);
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      const scale = Math.min(1, 800 / img.naturalWidth);
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+      canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return toast("Browser gagal memproses gambar.", false);
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      let quality = 0.72;
+      let out = canvas.toDataURL("image/jpeg", quality);
+      while (out.length > 430000 && quality > 0.35) { quality -= 0.12; out = canvas.toDataURL("image/jpeg", quality); }
+      if (out.length > 450000) return toast("Gambar tetap terlalu besar setelah dikompres. Pilih gambar lain.", false);
+      setImageData(out);
+      toast(`Gambar terpasang (${Math.round(out.length * 0.75 / 1024)}KB setelah kompres).`);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); toast("File gambar tidak bisa dibaca.", false); };
+    img.src = url;
+  };
 
   const openEdit = (p: Product | "new") => {
     if (p === "new") {
       setName(""); setDesc(""); setPrice(""); setCatId(data.categories[0]?.id ?? "");
       setImageKey(""); setAvailable(true); setPopular(false); setCostPrice(""); setTags([]);
+      setImageData(null); setSpicyOption(false); setCookMinutes("10");
       setVariants([{ name: "Reguler", price: "0" }]); setAddons([]);
     } else {
       setName(p.name); setDesc(p.description); setPrice(String(p.price)); setCatId(p.categoryId);
       setImageKey(p.imageKey ?? ""); setAvailable(p.isAvailable); setPopular(p.isPopular);
       setCostPrice(String((p as any).costPrice ?? 0)); setTags((p as any).tags ?? []);
+      setImageData((p as any).imageData ?? null); setSpicyOption(!!(p as any).spicyOption);
+      setCookMinutes(String((p as any).cookMinutes ?? 10));
       setVariants(p.variants.map((v) => ({ name: v.name, price: String(v.priceDelta) })));
       setAddons(p.addons.map((a) => ({ name: a.name, price: String(a.price) })));
     }
@@ -3013,6 +3538,9 @@ function AdminMenu({ data }: { data: State }) {
         costPrice: Math.max(0, Number(costPrice) || 0),
         tags,
         imageKey: imageKey || null,
+        imageData,
+        spicyOption,
+        cookMinutes: Math.max(1, Math.min(120, Number(cookMinutes) || 10)),
         isAvailable: available,
         isPopular: popular,
         variants: variants.filter((v) => v.name.trim()).map((v) => ({ name: v.name.trim(), priceDelta: Number(v.price) || 0 })),
@@ -3078,6 +3606,7 @@ function AdminMenu({ data }: { data: State }) {
                 <td className="tnum px-4 py-2.5 text-right">{(p as any).costPrice ? <span className={(p.price - (p as any).costPrice) >= 0 ? "font-medium text-accent-deep" : "font-medium text-error"}>{rp(p.price - (p as any).costPrice)} ({p.price ? Math.round(((p.price - (p as any).costPrice) / p.price) * 100) : 0}%)</span> : <span className="text-muted">atur HPP →</span>}</td>
                 <td className="px-4 py-2.5">
                   {!p.isActive ? <span className="font-medium text-muted">Nonaktif</span> : p.isAvailable ? <span className="font-medium text-accent-deep">Tersedia</span> : <span className="font-medium text-error">Habis</span>}
+                  {(p as any).lowStock && <span className="ml-1.5 inline-block rounded-full bg-warn px-2 py-0.5 text-[11px] font-extrabold text-ink">Stok Menipis{(p as any).lowStockBy ? ` · ${(p as any).lowStockBy}` : ""}</span>}
                 </td>
                 <td className="tnum px-4 py-2.5 text-right">{p.soldCount}</td>
                 <td className="px-4 py-2.5">
@@ -3086,6 +3615,11 @@ function AdminMenu({ data }: { data: State }) {
                     {p.isActive && (
                       <button className={`rounded-input px-2.5 py-1.5 text-xs font-bold ${p.isAvailable ? "bg-error-soft text-error" : "bg-accent-soft text-accent-deep"}`} disabled={toggleAvailable.isPending} onClick={() => toggleAvailable.mutate({ id: p.id, isAvailable: !p.isAvailable }, { onSuccess: () => toast(p.isAvailable ? `"${p.name}" ditandai HABIS. Pelanggan melihat label Habis dan tidak bisa memesannya.` : `"${p.name}" tersedia lagi di halaman pelanggan.`) })}>
                         {p.isAvailable ? "Tandai Habis" : "Tersedia Lagi"}
+                      </button>
+                    )}
+                    {(p as any).lowStock && (
+                      <button className="rounded-input bg-warn-soft px-2.5 py-1.5 text-xs font-bold text-warn-deep" disabled={setLowStock.isPending} onClick={() => setLowStock.mutate({ id: p.id, lowStock: false, actorName: "Admin" }, { onSuccess: () => toast(`Tanda stok menipis "${p.name}" dibersihkan.`) })}>
+                        Bersihkan Tanda
                       </button>
                     )}
                     <button className="rounded-input bg-paper-2 px-2.5 py-1.5 text-xs font-bold" disabled={setActive.isPending} onClick={() => setActive.mutate({ id: p.id, isActive: !p.isActive }, { onSuccess: () => toast(p.isActive ? `"${p.name}" dinonaktifkan.` : `"${p.name}" diaktifkan.`) })}>
@@ -3119,11 +3653,34 @@ function AdminMenu({ data }: { data: State }) {
                 {data.categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
               </select>
             </div>
-            <div><label className="block text-sm font-bold" htmlFor="p-img">Foto Produk</label>
+            <div><label className="block text-sm font-bold" htmlFor="p-img">Foto Bawaan</label>
               <select id="p-img" className={`${inputCls} mt-1`} value={imageKey} onChange={(e) => setImageKey(e.target.value)}>
                 <option value="">Tanpa foto (inisial)</option>
                 {Object.keys(IMAGES).map((k) => <option key={k} value={k}>{k}</option>)}
               </select>
+            </div>
+            <div className="sm:col-span-2">
+              <span className="block text-sm font-bold">Import Gambar Sendiri</span>
+              <div className="mt-1.5 flex flex-wrap items-center gap-3 rounded-card border border-dashed border-rule bg-paper-2 p-3">
+                {imageData ? (
+                  <img src={imageData} alt="Pratinjau gambar menu" className="h-20 w-20 rounded-input object-cover" />
+                ) : (
+                  <span className="grid h-20 w-20 place-items-center rounded-input bg-surface text-xs font-bold text-muted">Belum ada</span>
+                )}
+                <div className="flex flex-col gap-1.5">
+                  <label className={`${btnDark} cursor-pointer text-center`} htmlFor="p-upload">Unggah Gambar dari Perangkat</label>
+                  <input id="p-upload" type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(e) => { onPickImage(e.target.files?.[0]); e.target.value = ""; }} />
+                  {imageData && <button type="button" className={btnGhost} onClick={() => setImageData(null)}>Hapus Gambar Sendiri</button>}
+                  <span className="text-[11px] text-muted">JPG/PNG/WebP, otomatis dikompres maks lebar 800px (±300KB). Menggantikan foto bawaan di halaman pelanggan.</span>
+                </div>
+              </div>
+            </div>
+            <div><label className="block text-sm font-bold" htmlFor="p-cook">Waktu Masak (menit)</label>
+              <input id="p-cook" inputMode="numeric" className={`${inputCls} tnum mt-1`} value={cookMinutes} onChange={(e) => setCookMinutes(e.target.value)} />
+              <p className="mt-1 text-xs text-muted">Dipakai saran urutan masak KDS + estimasi selesai pelanggan.</p>
+            </div>
+            <div className="flex items-end pb-1">
+              <label className="flex items-center gap-2 text-sm font-medium"><input type="checkbox" checked={spicyOption} onChange={(e) => setSpicyOption(e.target.checked)} /> Bisa pilih level pedas (tidak pedas–ekstra)</label>
             </div>
             <div className="sm:col-span-2"><label className="block text-sm font-bold" htmlFor="p-desc">Deskripsi</label><input id="p-desc" {...FIELDS.upsertProduct.description} className={`${inputCls} mt-1`} value={desc} onChange={(e) => setDesc(e.target.value)} /></div>
           </div>
@@ -3358,6 +3915,7 @@ function AdminReports({ data }: { data: State }) {
   const revenue = paidOrders.reduce((s, o) => s + o.total, 0);
   const taxTotal = paidOrders.reduce((s, o) => s + o.taxAmount, 0);
   const serviceTotal = paidOrders.reduce((s, o) => s + o.serviceAmount, 0);
+  const tipTotal = paidOrders.reduce((s, o) => s + ((o as any).tipAmount ?? 0), 0);
   // Laba kotor (v1.4.0, fitur 38): dari pesanan LUNAS pada periode ini.
   // HPP per item memakai snapshot HPP saat pesanan dibuat (unitCost);
   // data lama tanpa snapshot memakai HPP produk saat ini.
@@ -3384,8 +3942,8 @@ function AdminReports({ data }: { data: State }) {
   }));
   const exportCsv = () => {
     const rows = [
-      ["Kode", "Waktu", "Meja", "Tipe", "Sumber", "Status", "Pembayaran", "Subtotal", "Diskon", "Pajak", "Service", "Total"],
-      ...orders.map((o) => [o.code, new Date(o.createdAt).toLocaleString("id-ID"), o.tableLabel, o.orderType, o.source, o.status, o.paymentStatus, o.subtotal, o.discount, o.taxAmount, o.serviceAmount, o.total].join(";")),
+      ["Kode", "Waktu", "Meja", "Tipe", "Sumber", "Status", "Pembayaran", "Subtotal", "Diskon", "Pajak", "Service", "Tip", "Total"],
+      ...orders.map((o) => [o.code, new Date(o.createdAt).toLocaleString("id-ID"), o.tableLabel, o.orderType, o.source, o.status, o.paymentStatus, o.subtotal, o.discount, o.taxAmount, o.serviceAmount, (o as any).tipAmount ?? 0, o.total].join(";")),
     ];
     downloadText("laporan-pesenaja.csv", rows.join("\n"), "text/csv");
     toast("Laporan CSV diunduh.");
@@ -3406,6 +3964,7 @@ function AdminReports({ data }: { data: State }) {
           { label: "Jumlah Pesanan", value: String(orders.length) },
           { label: "Pajak Terkumpul", value: rp(taxTotal) },
           { label: "Service Charge Terkumpul", value: rp(serviceTotal) },
+          { label: "Tip Pelayan Terkumpul", value: rp(tipTotal) },
           { label: "Total HPP (pesanan lunas)", value: rp(totalCost) },
           { label: `Laba Kotor (margin ${grossMargin}%)`, value: rp(grossProfit) },
           { label: "Rating Pelanggan", value: reviews.length ? `${avgRating.toFixed(1)} / 5 (${reviews.length} ulasan)` : "Belum ada ulasan" },

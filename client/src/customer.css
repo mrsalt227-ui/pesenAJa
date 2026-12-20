@@ -292,3 +292,24 @@ button.cx-v { border: 0; background: transparent; cursor: pointer; font: inherit
 @media (min-width: 80rem) {
   .cx-row-g { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
+
+/* v1.10.0: pesan ulang, ETA, tip, mode gelap pelanggan */
+.cx-darkbtn { min-width: 44px; padding-inline: var(--space-sm); font-weight: 700; font-size: var(--text-xs); height: 44px; border-radius: var(--radius-pill); border: var(--rule-hair) solid var(--color-rule); background: var(--color-surface); color: var(--color-ink); font-size: 1.1rem; cursor: pointer; padding: 0; }
+.cx-reorder { display: flex; align-items: center; gap: var(--space-sm); margin-top: var(--space-md); padding: var(--space-sm) var(--space-md); border-radius: var(--radius-card); background: var(--color-board); color: var(--color-on-board); }
+.cx-reorder > div { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.cx-reorder b { font-size: var(--text-md); }
+.cx-reorder span { font-size: var(--text-xs); color: var(--color-on-board-muted); }
+.cx-reorder-items { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cx-reorder-btn { flex: none; border: 0; border-radius: var(--radius-pill); background: var(--color-accent); color: var(--color-accent-ink); font-weight: 800; padding: var(--space-xs) var(--space-md); cursor: pointer; min-height: 44px; }
+.cx-eta { margin-top: var(--space-xs); padding: var(--space-xs) var(--space-sm); border-radius: var(--radius-input); background: var(--color-accent-soft); color: var(--color-accent-deep); font-size: var(--text-sm); }
+.cx-tip { margin-top: var(--space-sm); }
+.cx-tip-t { display: block; font-weight: 700; font-size: var(--text-sm); margin-bottom: var(--space-xs); }
+.cx-btn-ghost { background: transparent; border: 2px solid var(--color-board); color: var(--color-ink); margin-top: var(--space-xs); }
+
+/* Mode gelap pelanggan: hitam-kuning versi gelap, token ditimpa lokal */
+.cx-dark { --color-paper: var(--dark-paper); --color-paper-2: var(--dark-paper-2); --color-paper-3: var(--dark-paper-3); --color-surface: var(--dark-surface); --color-ink: var(--dark-ink); --color-ink-2: var(--dark-ink-2); --color-muted: var(--dark-muted); --color-rule: var(--dark-rule); --color-accent-deep: var(--dark-accent-deep); --color-accent-soft: var(--dark-accent-soft); --color-focus: var(--color-accent); background: var(--color-paper); color: var(--color-ink); color-scheme: dark; }
+.cx-dark .cx-card-body, .cx-dark .cx-pay { background: var(--dark-panel); color: var(--dark-ink); }
+.cx-dark .cx-search input { color: var(--color-ink); }
+.cx-dark .cx-btn-ghost { border-color: var(--color-accent); color: var(--color-accent); }
+.cx-tip .cx-pills > button { background: var(--color-surface); color: var(--color-ink); border-color: transparent; }
+.cx-tip .cx-pills > .on { background: var(--color-accent); color: var(--color-accent-ink); border-color: var(--color-accent); font-weight: 800; }

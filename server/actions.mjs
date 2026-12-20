@@ -41,6 +41,12 @@
 // 1280px), layar detail dibatasi --cx-detail-wide (720px). Murni
 // tampilan di client (customer.css + tokens.css), server tidak
 // berubah.
+// v1.10.0: 11 fitur pilihan pemilik + import gambar menu — pesan ulang,
+// estimasi selesai (ETA dari antrean dapur), level pedas per item, tip
+// pelayan (di luar pajak/service), mode gelap pelanggan (client), alarm
+// + timer + urutan masak KDS, tanda stok menipis, peta meja waiter,
+// grafik penjualan admin, dan foto menu unggahan sendiri (data URL
+// terkompresi maks ~300KB, divalidasi server).
 // v1.8.2: perbaikan halaman pelanggan tidak bisa di-scroll di
 // Windows/desktop — overflow-x: clip dipindah dari html/body ke
 // #root (base.css + theme.css) agar tidak merambat ke viewport dan
@@ -74,6 +80,12 @@ const productOut = (p) => ({
   costPrice: p.costPrice ?? 0,
   tags: p.tags ?? [],
   imageKey: p.imageKey ?? null,
+  imageData: p.imageData ?? null,
+  spicyOption: !!p.spicyOption,
+  cookMinutes: p.cookMinutes ?? 10,
+  lowStock: !!p.lowStock,
+  lowStockBy: p.lowStockBy ?? null,
+  lowStockAt: p.lowStockAt ?? null,
   isAvailable: !!p.isAvailable,
   isPopular: !!p.isPopular,
   isActive: !!p.isActive,
@@ -88,6 +100,23 @@ const reviewOut = (r) => ({
   productId: r.productId ?? null, rating: r.rating, comment: r.comment ?? "",
   guestName: r.guestName ?? "", createdAt: r.createdAt,
 });
+
+const SPICY_LEVELS = ["tidak-pedas", "sedang", "pedas", "ekstra"];
+const SPICY_LABELS = { "tidak-pedas": "Tidak Pedas", sedang: "Pedas Sedang", pedas: "Pedas", ekstra: "Ekstra Pedas" };
+const ACTIVE_KITCHEN = ["pending", "confirmed", "preparing"];
+// Estimasi selesai (menit) jujur sebagai perkiraan: waktu masak terlama
+// item pesanan ini + antrean pesanan aktif yang masuk lebih dulu (tiap
+// pesanan di depan dihitung waktu masak terlamanya, dibatasi agar tidak
+// meledak). Status siap/diantar = 0; selesai/batal = null.
+function etaMinutes(db, o) {
+  if (["ready", "delivering", "served"].includes(o.status)) return 0;
+  if (!ACTIVE_KITCHEN.includes(o.status)) return null;
+  const cookOf = (ord) => Math.max(3, ...db.orderItems.filter((i) => i.orderId === ord.id).map((i) => i.cookMinutes ?? 10));
+  const ahead = db.orders.filter((x) => x.id !== o.id && ACTIVE_KITCHEN.includes(x.status) && x.createdAt < o.createdAt);
+  const queue = Math.min(45, ahead.reduce((sum, x) => sum + Math.min(15, cookOf(x)), 0));
+  const elapsedMin = Math.floor((Date.now() - o.createdAt) / 60000);
+  return Math.max(1, queue + cookOf(o) - elapsedMin);
+}
 
 function orderOut(db, o) {
   return {
@@ -106,6 +135,8 @@ function orderOut(db, o) {
     discount: o.discount,
     taxAmount: o.taxAmount,
     serviceAmount: o.serviceAmount,
+    tipAmount: o.tipAmount ?? 0,
+    etaMinutes: etaMinutes(db, o),
     total: o.total,
     note: o.note,
     cancelReason: o.cancelReason,
@@ -124,6 +155,8 @@ function orderOut(db, o) {
         variantName: i.variantName,
         unitCost: i.unitCost ?? 0,
         addons: i.addons ?? [],
+        spicyLevel: i.spicyLevel ?? null,
+        cookMinutes: i.cookMinutes ?? 10,
         note: i.note,
         lineTotal: i.lineTotal,
       })),
@@ -316,8 +349,11 @@ export const Actions = {
     // mengubahnya kapan saja di Admin → Menu, sebaris dengan nama & harga).
     // tags = label menu untuk pelanggan: pedas / best-seller / vegetarian /
     // sehat / manis / segar (ditampilkan + bisa difilter di halaman QR).
+    const COOK = { makanan: 12, minuman: 3, dessert: 5, snack: 6 };
     const P = (id, cat, name, desc, price, img, popular, variants, addons, costPrice = 0, tags = []) => ({
       id, categoryId: cat, name, description: desc, price, costPrice, tags, imageKey: img,
+      imageData: null, spicyOption: tags.includes("pedas") ? 1 : 0,
+      cookMinutes: COOK[cat] ?? 10, lowStock: 0, lowStockBy: null, lowStockAt: null,
       isAvailable: 1, isPopular: popular, isActive: 1, variants, addons,
       soldCount: 0, createdAt: now, updatedAt: now,
     });
@@ -426,14 +462,23 @@ export const Actions = {
       }
       const unit = p.price + (variant?.priceDelta ?? 0) + chosen.reduce((sum, a) => sum + a.price, 0);
       subtotal += unit * qty;
-      lines.push({ productId: p.id, productName: p.name, unitPrice: unit, unitCost: Math.max(0, Math.trunc(p.costPrice ?? 0)), qty, variantName: variant?.name ?? "", addons: chosen, note: item.note ?? "", lineTotal: unit * qty });
+      let spicyLevel = null;
+      if (item.spicyLevel != null && item.spicyLevel !== "") {
+        if (!SPICY_LEVELS.includes(item.spicyLevel)) throw new Error(`Level pedas tidak valid untuk "${p.name}".`);
+        if (!p.spicyOption && !(p.tags ?? []).includes("pedas")) throw new Error(`"${p.name}" tidak punya pilihan level pedas.`);
+        spicyLevel = item.spicyLevel;
+      }
+      lines.push({ productId: p.id, productName: p.name, unitPrice: unit, unitCost: Math.max(0, Math.trunc(p.costPrice ?? 0)), qty, variantName: variant?.name ?? "", addons: chosen, spicyLevel, cookMinutes: Math.max(1, Math.min(120, Math.trunc(p.cookMinutes ?? 10))), note: item.note ?? "", lineTotal: unit * qty });
     }
     const discount = args.discountPercent && args.source !== "customer"
       ? Math.round((subtotal * Math.min(100, Math.max(0, args.discountPercent))) / 100) : 0;
     const taxable = subtotal - discount;
     const taxAmount = Math.round((taxable * s.taxPercent) / 100);
     const serviceAmount = Math.round((taxable * s.servicePercent) / 100);
-    const total = taxable + taxAmount + serviceAmount;
+    // Tip pelayan (v1.10.0): sukarela, masuk total bayar tetapi TIDAK
+    // kena pajak/service dan tercatat terpisah (tipAmount).
+    const tipAmount = Math.max(0, Math.min(500000, Math.trunc(args.tipAmount ?? 0) || 0));
+    const total = taxable + taxAmount + serviceAmount + tipAmount;
     const now = new Date();
     const dayKey = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, "0")}${String(now.getDate()).padStart(2, "0")}`;
     const todayCount = db.orders.filter((o) => o.code.includes(dayKey)).length;
@@ -445,7 +490,7 @@ export const Actions = {
       source: args.source, orderType: args.orderType,
       customerName: args.customerName ?? "", status: "pending",
       paymentStatus: "unpaid", paymentMethod: null,
-      subtotal, discount, taxAmount, serviceAmount, total,
+      subtotal, discount, taxAmount, serviceAmount, tipAmount, total,
       note: args.note ?? "", cancelReason: "", claimedBy: null,
       createdAt: ts, updatedAt: ts, paidAt: null,
     });
@@ -456,7 +501,7 @@ export const Actions = {
     }
     pushHistory(db, orderId, "", "pending", args.source, args.customerName ?? "", "");
     saveDb();
-    return { orderId, code, total };
+    return { orderId, code, total, tipAmount };
   },
 
   async transitionOrder({ orderId, toStatus, actorRole, actorName, reason } = {}) {
@@ -646,12 +691,26 @@ export const Actions = {
   async upsertProduct(args = {}) {
     const db = loadDb();
     const now = Date.now();
+    // Import gambar sendiri (v1.10.0): data URL hasil kompres browser
+    // (maks lebar 800px JPEG ~0.72). Server menolak bukan-gambar dan
+    // yang terlalu besar agar app_state Supabase tidak membengkak.
+    let imageData = null;
+    if (args.imageData != null && args.imageData !== "") {
+      const m = String(args.imageData).match(/^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$/);
+      if (!m) throw new Error("File gambar tidak valid. Unggah file JPG/PNG/WebP.");
+      const bytes = Math.floor((m[2].length * 3) / 4);
+      if (bytes > 320 * 1024) throw new Error("Gambar terlalu besar setelah dikompres (maks ±300KB). Pilih gambar lain.");
+      imageData = String(args.imageData);
+    }
     const fields = {
       categoryId: args.categoryId, name: args.name,
       description: args.description ?? "", price: args.price,
       costPrice: Math.max(0, Math.trunc(args.costPrice ?? 0)),
       tags: Array.isArray(args.tags) ? args.tags.filter((x) => typeof x === "string" && x).slice(0, 6) : [],
       imageKey: args.imageKey ?? null,
+      imageData,
+      spicyOption: args.spicyOption ? 1 : 0,
+      cookMinutes: Math.max(1, Math.min(120, Math.trunc(args.cookMinutes ?? 10) || 10)),
       isAvailable: args.isAvailable ? 1 : 0, isPopular: args.isPopular ? 1 : 0,
       variants: args.variants ?? [], addons: args.addons ?? [], updatedAt: now,
     };
@@ -684,6 +743,20 @@ export const Actions = {
     const p = db.products.find((x) => x.id === id);
     if (!p) throw new Error("Produk tidak ditemukan.");
     p.isAvailable = isAvailable ? 1 : 0;
+    p.updatedAt = Date.now();
+    saveDb();
+    return { ok: true };
+  },
+
+  // Tanda "stok menipis" (v1.10.0) dari dapur/waiter: terlihat di Admin
+  // Menu, admin bisa menandai habis atau membersihkan tandanya.
+  async setLowStock({ id, lowStock, actorName } = {}) {
+    const db = loadDb();
+    const p = db.products.find((x) => x.id === id);
+    if (!p) throw new Error("Produk tidak ditemukan.");
+    p.lowStock = lowStock ? 1 : 0;
+    p.lowStockBy = lowStock ? (actorName ?? "Staf") : null;
+    p.lowStockAt = lowStock ? Date.now() : null;
     p.updatedAt = Date.now();
     saveDb();
     return { ok: true };

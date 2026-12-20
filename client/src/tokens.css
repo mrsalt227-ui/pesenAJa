@@ -35,6 +35,21 @@
   --color-info-soft: oklch(93% 0.035 240);
   --color-board: oklch(13% 0.004 260);
   --color-board-2: oklch(22% 0.006 260);
+  /* Peta meja isometrik 3D waiter (v1.10.0): ruangan digambar kode */
+  --color-wood: oklch(78% 0.09 70);
+  --color-wood-deep: oklch(66% 0.1 62);
+  --color-wood-line: oklch(70% 0.09 66);
+  --color-wall: oklch(95% 0.015 84);
+  --color-wall-2: oklch(91% 0.02 80);
+  --color-leaf: oklch(55% 0.12 150);
+  --color-leaf-deep: oklch(42% 0.11 152);
+  --color-cloth: oklch(99.6% 0.002 260);
+  --color-chair: oklch(24% 0.01 60);
+  --color-chair-seat: oklch(88% 0.03 84);
+  --shadow-chip: 0 4px 14px oklch(16% 0.005 260 / 0.18);
+  --shadow-bell: 0 6px 16px oklch(50% 0.2 25 / 0.45);
+  --glow-bill: oklch(80% 0.17 78 / 0.55);
+  --glow-call: oklch(50% 0.2 25 / 0.45);
   --color-on-board: oklch(99.6% 0.002 260);
   --color-on-board-muted: oklch(74% 0.006 260);
   --font-display: "Plus Jakarta Sans", ui-sans-serif, sans-serif;
@@ -72,4 +87,11 @@
   --light: oklch(99.3% 0.01 84); --glint: oklch(99.9% 0.008 84);
   --rule-hair: 1px;
   --display-weight: 800;
+  /* v1.10.0 mode gelap pelanggan */
+  --dark-paper: oklch(16% 0.005 260); --dark-paper-2: oklch(22% 0.006 260);
+  --dark-paper-3: oklch(30% 0.006 260); --dark-surface: oklch(21% 0.006 260);
+  --dark-ink: oklch(97% 0.003 260); --dark-ink-2: oklch(88% 0.004 260);
+  --dark-muted: oklch(72% 0.006 260); --dark-rule: oklch(34% 0.006 260);
+  --dark-accent-deep: oklch(80% 0.17 78); --dark-accent-soft: oklch(30% 0.05 78);
+  --dark-panel: oklch(10% 0.004 260);
 }

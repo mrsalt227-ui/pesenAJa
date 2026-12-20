@@ -6,7 +6,7 @@
     "react-dom": "^19.0.0",
     "recharts": "^2.15.0"
   },
-  "description": "PesenAja — sistem pemesanan restoran: halaman pelanggan via QR meja (terpisah, bertoken), Waiter, KDS, Kasir POS, Admin/Owner.",
+  "description": "PesenAja \u2014 sistem pemesanan restoran: halaman pelanggan via QR meja (terpisah, bertoken), Waiter, KDS, Kasir POS, Admin/Owner.",
   "devDependencies": {
     "@tailwindcss/vite": "^4.0.0",
     "@types/react": "^19.0.0",
@@ -32,5 +32,5 @@
     "start": "node server/index.mjs"
   },
   "type": "module",
-  "version": "1.9.0"
+  "version": "1.10.0"
 }
